@@ -1,0 +1,27 @@
+name: jewel_pop
+description: "Jewel Pop Puzzle — offline-first 2D gem puzzle built with Flutter + Flame."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flame: ^1.36.0
+  material_ui: ^1.8.0
+  shared_preferences: ^2.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/levels/
+    # Uncomment as real art/audio is added:
+    # - assets/images/
+    # - assets/audio/

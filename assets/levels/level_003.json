@@ -1,0 +1,244 @@
+{
+ "id": 3,
+ "columns": 6,
+ "rows": 6,
+ "par": 40,
+ "trayCapacity": 7,
+ "matchSize": 3,
+ "gems": [
+  {
+   "id": 1,
+   "color": "yellow",
+   "col": 0,
+   "row": 0
+  },
+  {
+   "id": 2,
+   "color": "green",
+   "col": 1,
+   "row": 0
+  },
+  {
+   "id": 3,
+   "color": "red",
+   "col": 2,
+   "row": 0
+  },
+  {
+   "id": 4,
+   "color": "yellow",
+   "col": 3,
+   "row": 0
+  },
+  {
+   "id": 5,
+   "color": "green",
+   "col": 4,
+   "row": 0
+  },
+  {
+   "id": 6,
+   "color": "yellow",
+   "col": 5,
+   "row": 0
+  },
+  {
+   "id": 7,
+   "color": "green",
+   "col": 0,
+   "row": 1
+  },
+  {
+   "id": 8,
+   "color": "blue",
+   "col": 1,
+   "row": 1
+  },
+  {
+   "id": 9,
+   "color": "yellow",
+   "col": 2,
+   "row": 1
+  },
+  {
+   "id": 10,
+   "color": "blue",
+   "col": 3,
+   "row": 1
+  },
+  {
+   "id": 11,
+   "color": "blue",
+   "col": 4,
+   "row": 1
+  },
+  {
+   "id": 12,
+   "color": "green",
+   "col": 5,
+   "row": 1
+  },
+  {
+   "id": 13,
+   "color": "red",
+   "col": 0,
+   "row": 2
+  },
+  {
+   "id": 14,
+   "color": "red",
+   "col": 1,
+   "row": 2
+  },
+  {
+   "id": 15,
+   "color": "blue",
+   "col": 2,
+   "row": 2
+  },
+  {
+   "id": 16,
+   "color": "yellow",
+   "col": 3,
+   "row": 2
+  },
+  {
+   "id": 17,
+   "color": "yellow",
+   "col": 4,
+   "row": 2
+  },
+  {
+   "id": 18,
+   "color": "yellow",
+   "col": 5,
+   "row": 2
+  },
+  {
+   "id": 19,
+   "color": "green",
+   "col": 0,
+   "row": 3
+  },
+  {
+   "id": 20,
+   "color": "blue",
+   "col": 1,
+   "row": 3
+  },
+  {
+   "id": 21,
+   "color": "green",
+   "col": 2,
+   "row": 3
+  },
+  {
+   "id": 22,
+   "color": "red",
+   "col": 3,
+   "row": 3,
+   "stone": "s1"
+  },
+  {
+   "id": 23,
+   "color": "yellow",
+   "col": 4,
+   "row": 3,
+   "stone": "s1"
+  },
+  {
+   "id": 24,
+   "color": "red",
+   "col": 5,
+   "row": 3,
+   "stone": "s1"
+  },
+  {
+   "id": 25,
+   "color": "red",
+   "col": 0,
+   "row": 4
+  },
+  {
+   "id": 26,
+   "color": "green",
+   "col": 1,
+   "row": 4
+  },
+  {
+   "id": 27,
+   "color": "blue",
+   "col": 2,
+   "row": 4
+  },
+  {
+   "id": 28,
+   "color": "green",
+   "col": 3,
+   "row": 4,
+   "stone": "s1"
+  },
+  {
+   "id": 29,
+   "color": "blue",
+   "col": 4,
+   "row": 4,
+   "stone": "s1"
+  },
+  {
+   "id": 30,
+   "color": "blue",
+   "col": 5,
+   "row": 4,
+   "stone": "s1"
+  },
+  {
+   "id": 31,
+   "color": "green",
+   "col": 0,
+   "row": 5
+  },
+  {
+   "id": 32,
+   "color": "yellow",
+   "col": 1,
+   "row": 5
+  },
+  {
+   "id": 33,
+   "color": "red",
+   "col": 2,
+   "row": 5
+  },
+  {
+   "id": 34,
+   "color": "blue",
+   "col": 3,
+   "row": 5,
+   "stone": "s1"
+  },
+  {
+   "id": 35,
+   "color": "red",
+   "col": 4,
+   "row": 5,
+   "stone": "s1"
+  },
+  {
+   "id": 36,
+   "color": "red",
+   "col": 5,
+   "row": 5,
+   "stone": "s1"
+  }
+ ],
+ "stones": [
+  {
+   "id": "s1",
+   "col": 3,
+   "row": 3,
+   "cols": 3,
+   "rows": 3
+  }
+ ]
+}
