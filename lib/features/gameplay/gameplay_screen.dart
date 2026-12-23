@@ -14,6 +14,7 @@ import '../../domain/levels/level_def.dart';
 import '../../domain/progression/star_rating.dart';
 import '../../domain/puzzle/booster.dart';
 import '../../domain/puzzle/puzzle_event.dart';
+import '../../domain/puzzle/puzzle_session.dart';
 import '../../domain/puzzle/puzzle_state.dart';
 import '../../game/game_controller.dart';
 import '../../game/jewel_pop_game.dart';
@@ -51,8 +52,24 @@ class _GameplayScreenState extends State<GameplayScreen> {
   /// Booster bought with coins for the hammer, charged when it lands.
   bool _hammerPaidWithCoins = false;
 
+  Timer? _heartbeat;
+
+  @override
+  void initState() {
+    super.initState();
+    // Intense moments: a heartbeat (sound + haptic) while moves or the
+    // bracket are about to run out.
+    _heartbeat = Timer.periodic(const Duration(milliseconds: 1100), (_) {
+      final c = _controller;
+      if (c == null || c.paused || !c.inDanger) return;
+      _services.audio.play(Sfx.heartbeat, volume: 0.9);
+      _services.haptics.trigger(HapticKind.medium);
+    });
+  }
+
   @override
   void dispose() {
+    _heartbeat?.cancel();
     _controller?.removeListener(_onStateChanged);
     _controller?.dispose();
     super.dispose();
@@ -78,16 +95,19 @@ class _GameplayScreenState extends State<GameplayScreen> {
     for (final e in events) {
       switch (e) {
         case GemToTray():
-          _services.audio.play(Sfx.tap);
+          _services.audio.play(Sfx.toTray);
           _services.haptics.trigger(HapticKind.selection);
         case GemHome():
-          _services.audio.play(Sfx.collect);
-          _services.haptics.trigger(HapticKind.light);
+          final combo = _controller?.combo ?? 1;
+          _services.audio.play(Sfx.land, variant: combo - 1);
+          _services.haptics.trigger(combo >= 3 ? HapticKind.medium : HapticKind.light);
+          _game?.comboCallout(combo);
         case RegionSorted():
-          _services.audio.play(Sfx.pop);
-          _services.haptics.trigger(HapticKind.medium);
+          _services.audio.play(Sfx.sorted);
+          _services.haptics.trigger(HapticKind.heavy);
         case StoneCracked():
-          break;
+          _services.audio.play(Sfx.crack, volume: 0.7);
+          _services.haptics.trigger(HapticKind.light);
         case StoneBroken(:final byHammer):
           _services.audio.play(Sfx.stoneBreak);
           _services.haptics.trigger(HapticKind.heavy);
@@ -102,6 +122,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   void _onRefused(TapRefusal reason, int gemId) {
     _services.haptics.trigger(HapticKind.light);
+    _services.audio.play(Sfx.refuse, volume: 0.6);
     switch (reason) {
       case TapRefusal.alreadyHome:
         _hint('That gem is already home. Tap gems sitting in the wrong color.');
@@ -139,8 +160,6 @@ class _GameplayScreenState extends State<GameplayScreen> {
         par: level.par,
         boostersUsed: controller.session.boostersUsed(),
       );
-      _services.audio.play(Sfx.win);
-      _services.haptics.trigger(HapticKind.heavy);
       if (_tutorial) await _services.progress.setTutorialDone(true);
       final reward = await _services.progress.recordWin(
         levelId: level.id,
@@ -149,8 +168,22 @@ class _GameplayScreenState extends State<GameplayScreen> {
         collectible: level.collectible,
       );
       _services.analytics.logEvent('level_win', {'level': level.id, 'stars': stars});
-      // Let the last gem land and the sparkle play before the panel.
-      await Future<void>.delayed(const Duration(milliseconds: 650));
+      // Let the last gem land, then the candy-style crush cascade.
+      await Future<void>.delayed(const Duration(milliseconds: 380));
+      var lastSound = -1;
+      await _game?.celebrate(
+        onPop: (i, total) {
+          // ~24 pops worth of sound however big the board; haptic ticks too.
+          final step = (total / 24).ceil();
+          if (i - lastSound >= step) {
+            lastSound = i;
+            _services.audio.play(Sfx.crush, variant: i, volume: 0.8);
+            _services.haptics.trigger(i.isEven ? HapticKind.light : HapticKind.selection);
+          }
+        },
+      );
+      _services.audio.play(Sfx.win);
+      _services.haptics.trigger(HapticKind.heavy);
       if (mounted) {
         setState(() {
           _earnedStars = stars;
@@ -159,6 +192,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
       }
     } else {
       _services.audio.play(Sfx.lose);
+      _services.haptics.trigger(HapticKind.heavy);
       _services.analytics.logEvent('level_fail', {'level': level.id});
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (mounted) setState(() {});
@@ -231,8 +265,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
     }
   }
 
-  Future<void> _reviveWithSlots({required bool ad}) async {
+  Future<void> _revive({required bool ad}) async {
     final controller = _controller!;
+    final outOfMoves = controller.lossReason == LossReason.outOfMoves;
     if (ad) {
       if (!await _services.rewarded()) {
         _hint('No video available right now. Try coins or retry for free.');
@@ -242,7 +277,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
       _hint('Not enough coins.');
       return;
     }
-    controller.addExtraSlots();
+    if (outOfMoves) {
+      controller.addMoves(PuzzleSession.extraMoves);
+    } else {
+      controller.addExtraSlots();
+    }
     setState(() => _resultHandled = false);
   }
 
@@ -380,10 +419,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
             else if (lost)
               ResultOverlay(
                 child: BracketFullPanel(
-                  canAddSlots: !controller.session.extraSlotsActive,
+                  outOfMoves: controller.lossReason == LossReason.outOfMoves,
+                  canAddSlots: controller.lossReason == LossReason.outOfMoves ||
+                      !controller.session.extraSlotsActive,
                   coinPrice: Booster.extraSlots.coinPrice,
-                  onWatchAd: () => _reviveWithSlots(ad: true),
-                  onBuy: () => _reviveWithSlots(ad: false),
+                  onWatchAd: () => _revive(ad: true),
+                  onBuy: () => _revive(ad: false),
                   onRetry: _restart,
                   onQuit: () => AppRouter.toShell(context, ShellTab.levels),
                 ),

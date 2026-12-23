@@ -12,6 +12,7 @@ void main() {
       expect(result, isNotNull, reason: 'level $id unsolvable');
       expect(result!.moves, level.par, reason: 'level $id par');
       expect(result.peakTray, lessThanOrEqualTo(level.trayCapacity));
+      expect(level.moveLimit, greaterThan(level.par), reason: 'level $id needs slack');
       expect(level.layout.length, level.geometry.slotCount);
       // Euler bound (misplaced + chains) is a true lower bound on moves.
       expect(
@@ -35,7 +36,7 @@ void main() {
     for (final id in [1, 2, 5, 8, 10, 15, 20, 24, 32, 42, 50, 60, 77, 100, 110, 150]) {
       final l = LevelCatalog.level(id);
       lines.add('L$id ${l.shape.name} r${l.geometry.regionCount} gems=${l.geometry.slotCount} '
-          'mis=${l.misplacedCount} par=${l.par} tray=${l.trayCapacity} '
+          'mis=${l.misplacedCount} par=${l.par} limit=${l.moveLimit} tray=${l.trayCapacity} '
           'stones=${l.stones.map((s) => '${s.region}:${s.hits}').join(',')} ${l.palette.name} ${l.tier.name}');
     }
     // ignore: avoid_print

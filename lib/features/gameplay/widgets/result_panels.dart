@@ -188,6 +188,7 @@ class LevelCompletePanel extends StatelessWidget {
 class BracketFullPanel extends StatelessWidget {
   const BracketFullPanel({
     super.key,
+    required this.outOfMoves,
     required this.canAddSlots,
     required this.coinPrice,
     required this.onWatchAd,
@@ -196,6 +197,8 @@ class BracketFullPanel extends StatelessWidget {
     required this.onQuit,
   });
 
+  /// Out of moves (offer +5 moves) rather than a full bracket (+4 slots).
+  final bool outOfMoves;
   final bool canAddSlots;
   final int coinPrice;
   final VoidCallback onWatchAd;
@@ -260,7 +263,9 @@ class BracketFullPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  canAddSlots
+                  outOfMoves
+                      ? 'You ran out of moves! Add +5 moves to finish the board.'
+                      : canAddSlots
                       ? 'No moves left! Add +4 extra slots to keep playing.'
                       : 'No moves left! You already used +4 Slots on this try.',
                   textAlign: TextAlign.center,
@@ -269,14 +274,14 @@ class BracketFullPanel extends StatelessWidget {
                 const SizedBox(height: 18),
                 if (canAddSlots) ...[
                   GameButton(
-                    label: '+4 SLOTS • WATCH AD',
+                    label: outOfMoves ? '+5 MOVES • WATCH AD' : '+4 SLOTS • WATCH AD',
                     icon: Icons.play_circle_fill_rounded,
                     fontSize: 16,
                     onPressed: onWatchAd,
                   ),
                   const SizedBox(height: 10),
                   GameButton(
-                    label: '+4 SLOTS • $coinPrice COINS',
+                    label: outOfMoves ? '+5 MOVES • $coinPrice COINS' : '+4 SLOTS • $coinPrice COINS',
                     style: GameButtonStyle.blue,
                     fontSize: 16,
                     onPressed: onBuy,
@@ -308,9 +313,9 @@ class BracketFullPanel extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.gold, width: 2),
           ),
-          child: const Text(
-            'BRACKET FULL!',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: 1),
+          child: Text(
+            outOfMoves ? 'OUT OF MOVES!' : 'BRACKET FULL!',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: 1),
           ),
         ),
       ],

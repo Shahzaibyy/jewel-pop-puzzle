@@ -11,6 +11,7 @@ class PuzzleSession {
 
   static const extraSlotAmount = 4;
   static const magnetMoves = 5;
+  static const extraMoves = 5;
 
   final PuzzleRules rules;
   late final LevelSolver _solver = LevelSolver(rules);
@@ -55,6 +56,14 @@ class PuzzleSession {
     }
     _count(Booster.extraSlots);
     return true;
+  }
+
+  /// "+N Moves": raises the move limit (revives an out-of-moves loss).
+  void addMoves(int n) {
+    _state = _state.copyWith(moveLimit: _state.moveLimit + n);
+    for (var i = 0; i < _history.length; i++) {
+      _history[i] = _history[i].copyWith(moveLimit: _history[i].moveLimit + n);
+    }
   }
 
   /// Smashes the stone on [region]. Not undoable (it is a paid booster), so

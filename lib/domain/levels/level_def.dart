@@ -34,10 +34,12 @@ class LevelDef {
     required this.trayCapacity,
     required this.par,
     required List<int> layout,
+    int? moveLimit,
     this.stones = const [],
     this.tier = LevelTier.normal,
     this.collectible,
-  }) : layout = List.unmodifiable(layout);
+  }) : layout = List.unmodifiable(layout),
+       moveLimit = moveLimit ?? par * 3;
 
   /// Tray slots drawn on screen (2 rows of 8). Slots above
   /// [trayCapacity] are shown locked until "+4 Slots" opens them.
@@ -53,6 +55,9 @@ class LevelDef {
   /// Optimal move count (Euler bound, or solver result with stones).
   final int par;
   final List<int> layout;
+
+  /// Moves allowed before the level is lost (par plus some slack).
+  final int moveLimit;
   final List<StoneDef> stones;
   final LevelTier tier;
 
@@ -81,6 +86,7 @@ class LevelDef {
     palette: Palette.parse(json['palette'] as String),
     trayCapacity: json['trayCapacity'] as int,
     par: json['par'] as int,
+    moveLimit: json['moveLimit'] as int?,
     layout: (json['layout'] as List<dynamic>).cast<int>(),
     stones: (json['stones'] as List<dynamic>? ?? const [])
         .map((e) => StoneDef.fromJson(e as Map<String, dynamic>))
@@ -97,6 +103,7 @@ class LevelDef {
     'palette': palette.name,
     'trayCapacity': trayCapacity,
     'par': par,
+    'moveLimit': moveLimit,
     'layout': layout,
     'stones': stones.map((s) => s.toJson()).toList(),
     'tier': tier.name,

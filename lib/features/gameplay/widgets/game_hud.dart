@@ -54,14 +54,56 @@ class GameHud extends StatelessWidget {
                       ],
                     ),
                   )
-                : Text(
-                    'Moves: ${controller.state.moves} / Par: ${level.par}',
+                : _MovesLine(
                     key: const ValueKey('moves'),
-                    style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700, fontSize: 15),
+                    left: controller.state.movesLeft,
+                    moves: controller.state.moves,
+                    par: level.par,
+                    danger: controller.state.movesLeft <= 3,
                   ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Moves left 12 • Par 20"; turns red and pulses in the last 3 moves.
+class _MovesLine extends StatelessWidget {
+  const _MovesLine({super.key, required this.left, required this.moves, required this.par, required this.danger});
+
+  final int left;
+  final int moves;
+  final int par;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'Moves left: '),
+          TextSpan(
+            text: '$left',
+            style: TextStyle(
+              color: danger ? AppColors.danger : Colors.white,
+              fontSize: danger ? 19 : 16,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          TextSpan(text: '   •   Used $moves / Par $par'),
+        ],
+      ),
+      style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700, fontSize: 15),
+    );
+    if (!danger) return line;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(left),
+      tween: Tween(begin: 1.25, end: 1),
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.elasticOut,
+      builder: (_, s, child) => Transform.scale(scale: s, child: child),
+      child: line,
     );
   }
 }

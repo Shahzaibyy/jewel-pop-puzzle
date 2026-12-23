@@ -9,11 +9,13 @@ import 'level_solver.dart';
 /// proves each one is winnable without boosters before it is returned.
 ///
 /// Difficulty curve (the levers, in order of strength):
-/// - share of misplaced gems (25% → 60%),
-/// - board size (gem count),
-/// - single-hue palettes on HARD levels (shades instead of hues),
-/// - stones that lock a region until enough gems are home,
-/// - smaller tray (12 → 8) so careless taps hurt more.
+/// - move limit: par plus a slack that shrinks from ~45% to ~12% (HARD
+///   levels get 70% of that), so every careless tray trip hurts;
+/// - bracket size 8 → 5 (4 on late HARD levels);
+/// - share of misplaced gems (30% → 65%);
+/// - stones from level 6, two stones on later levels, more hits;
+/// - single-hue palettes on HARD levels (shades instead of hues);
+/// - board size (gem count).
 abstract final class LevelCatalog {
   static const levelCount = 150;
 
@@ -45,10 +47,13 @@ abstract final class LevelCatalog {
     final spec = _spec(id, tier);
     // Try successive seeds until the solver proves the level winnable
     // within the tray. Deterministic: same id → same seed sequence.
-    for (var attempt = 0; attempt < 64; attempt++) {
-      final rng = _Rng(id * 7919 + attempt * 104729);
-      final level = _generate(id, spec, tier, rng);
-      if (level != null) return level;
+    // If the tray is too tight for any layout, allow one more slot.
+    for (var extraTray = 0; extraTray < 4; extraTray++) {
+      for (var attempt = 0; attempt < 48; attempt++) {
+        final rng = _Rng(id * 7919 + attempt * 104729 + extraTray * 15485863);
+        final level = _generate(id, spec, tier, rng, extraTray);
+        if (level != null) return level;
+      }
     }
     throw StateError('Level $id: no solvable layout found');
   }
@@ -66,10 +71,10 @@ abstract final class LevelCatalog {
       };
     }
     if (id == 1) return const _Spec(ShapeKind.quads, 4, 2, 0.25);
-    if (id <= 4) return _Spec(ShapeKind.quads, 4, 3, 0.20 + id * 0.04);
+    if (id <= 4) return _Spec(ShapeKind.quads, 4, 3, 0.24 + id * 0.04);
 
     final t = ((id - 5) / (levelCount - 5)).clamp(0.0, 1.0);
-    final share = 0.28 + 0.30 * t + (tier == LevelTier.hard ? 0.05 : 0);
+    final share = 0.30 + 0.32 * t + (tier == LevelTier.hard ? 0.05 : 0);
     const cycle = [
       ShapeKind.quads,
       ShapeKind.stripes,
@@ -110,7 +115,7 @@ abstract final class LevelCatalog {
     return _Spec(shape, regions, density, share);
   }
 
-  static LevelDef? _generate(int id, _Spec spec, LevelTier tier, _Rng rng) {
+  static LevelDef? _generate(int id, _Spec spec, LevelTier tier, _Rng rng, int extraTray) {
     final regions = BoardShapes.fixedRegions(spec.shape) == 0
         ? spec.regions
         : BoardShapes.fixedRegions(spec.shape);
@@ -158,13 +163,28 @@ abstract final class LevelCatalog {
     }
 
     final stones = <StoneDef>[];
-    if (id >= 8 && (id % 4 == 0 || id % 7 == 0) && tier != LevelTier.special) {
-      final region = rng.nextInt(regions);
+    final stoneLevel = id >= 6 && tier != LevelTier.special && (id % 3 == 0 || id % 5 == 0 || id % 7 == 0);
+    if (stoneLevel) {
       final par = PuzzleRules.eulerPar(layout, geo.slotRegion, regions);
-      stones.add(StoneDef(region: region, hits: (par * 0.3).round().clamp(3, 14)));
+      // Back off as retries widen: tray first, then fewer stones.
+      final wanted = id >= 60 && id % 2 == 0 ? 2 : 1;
+      final count = (wanted - (extraTray >= 2 ? extraTray - 1 : 0)).clamp(0, wanted);
+      final picked = <int>{};
+      while (picked.length < count) {
+        picked.add(rng.nextInt(regions));
+      }
+      var k = 0;
+      for (final region in picked) {
+        // Second stone takes longer to crack.
+        final hits = (par * (0.3 + 0.15 * k)).round().clamp(3, 18);
+        stones.add(StoneDef(region: region, hits: hits));
+        k++;
+      }
     }
 
-    final tray = tier == LevelTier.hard ? 8 : (id < 20 ? 12 : 10);
+    final t = ((id - 1) / (levelCount - 1)).clamp(0.0, 1.0);
+    final baseTray = id <= 3 ? 8 : (id < 20 ? 7 : (id < 60 ? 6 : 5));
+    final tray = (tier == LevelTier.hard ? (baseTray - 1).clamp(4, 8) : baseTray) + extraTray;
     final level = LevelDef(
       id: id,
       shape: spec.shape,
@@ -173,6 +193,7 @@ abstract final class LevelCatalog {
       palette: palette,
       trayCapacity: tray,
       par: 0,
+      moveLimit: 1 << 20, // unlimited while the solver measures par
       layout: layout,
       stones: stones,
       tier: tier,
@@ -180,6 +201,10 @@ abstract final class LevelCatalog {
     );
     final result = LevelSolver(PuzzleRules(level)).solve();
     if (result == null) return null;
+    final par = result.moves;
+    var slackShare = 0.45 - 0.33 * t;
+    if (tier == LevelTier.hard) slackShare *= 0.7;
+    final slack = id <= 3 ? par : (par * slackShare).ceil().clamp(2, 999);
     return LevelDef(
       id: id,
       shape: spec.shape,
@@ -187,7 +212,8 @@ abstract final class LevelCatalog {
       density: spec.density,
       palette: palette,
       trayCapacity: tray,
-      par: result.moves,
+      par: par,
+      moveLimit: par + slack,
       layout: layout,
       stones: stones,
       tier: tier,

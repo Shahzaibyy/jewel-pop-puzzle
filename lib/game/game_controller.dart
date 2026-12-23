@@ -36,12 +36,30 @@ class GameController extends ChangeNotifier {
   List<PuzzleEvent> lastEvents = const [];
   int eventSerial = 0;
 
+  /// Consecutive moves that sent a gem home without using the bracket.
+  /// Drives rising land pitch and "Great!/Sweet!" callouts.
+  int combo = 0;
+
   PuzzleState get state => session.state;
   PuzzleStatus get status => session.status;
   Move? get hint => _hint;
   bool get paused => _paused;
   bool get hammerMode => _hammerMode;
   bool get isOver => status != PuzzleStatus.playing;
+  LossReason get lossReason => rules.lossReason(state);
+
+  /// Few moves left or a nearly full bracket: the "intense" state.
+  bool get inDanger {
+    if (isOver) return false;
+    final s = state;
+    final trayLeft = s.trayCapacity - s.tray.length;
+    return s.movesLeft <= 3 || (s.tray.isNotEmpty && trayLeft <= 1);
+  }
+
+  void addMoves(int n) {
+    session.addMoves(n);
+    notifyListeners();
+  }
 
   /// Board slot index or tray index of a gem.
   ({int? slot, int? tray}) whereIs(int gemId) {
@@ -136,6 +154,7 @@ class GameController extends ChangeNotifier {
     _paused = false;
     _hammerMode = false;
     lastEvents = const [];
+    combo = 0;
     eventSerial++;
     notifyListeners();
   }
@@ -150,6 +169,11 @@ class GameController extends ChangeNotifier {
   }
 
   void _emit(List<PuzzleEvent> events) {
+    if (events.any((e) => e is GemToTray)) {
+      combo = 0;
+    } else if (events.any((e) => e is GemHome)) {
+      combo++;
+    }
     lastEvents = events;
     eventSerial++;
     onEvents?.call(events);

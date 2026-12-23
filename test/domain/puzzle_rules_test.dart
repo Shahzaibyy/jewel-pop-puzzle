@@ -9,7 +9,7 @@ import 'package:jewel_pop/domain/puzzle/puzzle_state.dart';
 
 /// 2x2-per-quadrant board (16 slots, 4 regions) with one swap between the
 /// red (0) and blue (1) regions.
-LevelDef _level({List<StoneDef> stones = const [], int tray = 4}) {
+LevelDef _level({List<StoneDef> stones = const [], int tray = 4, int? moveLimit}) {
   final geo = BoardShapes.build(ShapeKind.quads, regions: 4, density: 2);
   final layout = List<int>.of(geo.slotRegion);
   final red = geo.regions[0].slots.first;
@@ -25,6 +25,7 @@ LevelDef _level({List<StoneDef> stones = const [], int tray = 4}) {
     trayCapacity: tray,
     par: PuzzleRules.eulerPar(layout, geo.slotRegion, 4),
     layout: layout,
+    moveLimit: moveLimit,
     stones: stones,
   );
 }
@@ -97,5 +98,22 @@ void main() {
     expect(session.magnet(), isNotNull);
     expect(session.status, PuzzleStatus.won);
     expect(session.state.moves, 0);
+  });
+
+  test('running out of moves loses; +5 moves revives', () {
+    final level = _level(moveLimit: 2);
+    final rules = PuzzleRules(level);
+    final session = PuzzleSession(rules);
+    final red = level.geometry.regions[0].slots.first;
+    final blue = level.geometry.regions[1].slots.first;
+    session
+      ..play(BoardMove(red))
+      ..play(BoardMove(blue));
+    expect(session.status, PuzzleStatus.lost);
+    expect(rules.lossReason(session.state), LossReason.outOfMoves);
+    session.addMoves(PuzzleSession.extraMoves);
+    expect(session.status, PuzzleStatus.playing);
+    session.play(const TrayMove(0));
+    expect(session.status, PuzzleStatus.won);
   });
 }

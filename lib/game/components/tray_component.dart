@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
@@ -8,9 +9,20 @@ import '../board_layout.dart';
 /// The "bracket": 2 rows of 8 slots. Slots beyond the current capacity are
 /// drawn locked until "+4 Slots" opens them.
 class TrayComponent extends PositionComponent {
-  TrayComponent({required this.capacity}) : super(priority: 0);
+  TrayComponent({required this.capacity, required this.danger, required this.extraUsed}) : super(priority: 0);
+
+  /// "+4 Slots" already used this attempt: no more locked slots to show.
+  bool Function() extraUsed;
 
   int Function() capacity;
+
+  /// True when the bracket is nearly full: the border pulses red.
+  bool Function() danger;
+  double _t = 0;
+  final Paint _dangerGlow = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 10
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
   BoardLayout? _layout;
   RRect _bg = RRect.zero;
@@ -39,9 +51,24 @@ class TrayComponent extends PositionComponent {
   }
 
   @override
+  void update(double dt) {
+    super.update(dt);
+    _t += dt;
+  }
+
+  @override
   void render(Canvas canvas) {
     final layout = _layout;
     if (layout == null) return;
+    final alarm = danger();
+    if (alarm) {
+      final pulse = 0.5 + 0.5 * (1 + math.sin(_t * 8)) / 2;
+      _dangerGlow.color = Color.fromRGBO(226, 61, 91, pulse);
+      _border.color = Color.lerp(AppColors.gold, AppColors.danger, pulse)!;
+      canvas.drawRRect(_bg, _dangerGlow);
+    } else {
+      _border.color = AppColors.gold;
+    }
     canvas
       ..drawRRect(_bg, _bgPaint)
       ..drawRRect(_bg, _border);
@@ -53,6 +80,9 @@ class TrayComponent extends PositionComponent {
         canvas
           ..drawCircle(c + const Offset(0, 1.5), r, _slotShade)
           ..drawCircle(c, r, _slot);
+      } else if (i >= cap + 4 || extraUsed()) {
+        // Beyond what "+4 Slots" can open: just a faint socket.
+        canvas.drawCircle(c, r * 0.8, _slotShade);
       } else {
         canvas.drawCircle(c, r, _locked);
         final w = r * 0.7;

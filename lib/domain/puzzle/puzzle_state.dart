@@ -1,5 +1,8 @@
 enum PuzzleStatus { playing, won, lost }
 
+/// Why a game was lost.
+enum LossReason { bracketFull, outOfMoves }
+
 /// Immutable snapshot of a puzzle. Undo keeps a stack of these.
 ///
 /// Gems have stable ids (0..n-1) so the renderer can animate the exact gem
@@ -11,6 +14,7 @@ class PuzzleState {
     required this.trayCapacity,
     required Map<int, int> stoneHits,
     required this.moves,
+    required this.moveLimit,
   }) : slots = List.unmodifiable(slots),
        tray = List.unmodifiable(tray),
        stoneHits = Map.unmodifiable(stoneHits);
@@ -28,6 +32,11 @@ class PuzzleState {
   final Map<int, int> stoneHits;
   final int moves;
 
+  /// Lose when [moves] reaches this without solving. Grows with "+5 Moves".
+  final int moveLimit;
+
+  int get movesLeft => moveLimit - moves;
+
   bool get trayFull => tray.length >= trayCapacity;
 
   bool isStoneIntact(int region) => (stoneHits[region] ?? 0) > 0;
@@ -43,12 +52,14 @@ class PuzzleState {
     int? trayCapacity,
     Map<int, int>? stoneHits,
     int? moves,
+    int? moveLimit,
   }) => PuzzleState(
     slots: slots ?? this.slots,
     tray: tray ?? this.tray,
     trayCapacity: trayCapacity ?? this.trayCapacity,
     stoneHits: stoneHits ?? this.stoneHits,
     moves: moves ?? this.moves,
+    moveLimit: moveLimit ?? this.moveLimit,
   );
 
   /// Compact key for search/dedup (solver). Tray order doesn't matter for

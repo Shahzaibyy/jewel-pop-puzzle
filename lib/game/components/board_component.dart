@@ -18,6 +18,9 @@ class BoardComponent extends PositionComponent {
   final List<Paint> _regionPaints = [];
   Path _frame = Path();
   Path _clip = Path();
+
+  /// Board outline; layers above the gems (stones) clip to it.
+  Path get clip => _clip;
   final List<Offset> _holes = [];
   double _holeRadius = 0;
 

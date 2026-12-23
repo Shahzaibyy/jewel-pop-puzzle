@@ -39,9 +39,18 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         const Icon(Icons.star_rounded, color: AppColors.gold, size: 20),
                         const SizedBox(width: 4),
-                        Text('${p.totalStars} / ${MapChests.starsNeeded(chest)}'),
+                        Text(
+                          services.progress.chestReady(chest)
+                              ? '${p.totalStars}'
+                              : '${p.totalStars} / ${MapChests.starsNeeded(chest)}',
+                        ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: 18),
+                        Badge(
+                          isLabelVisible: services.progress.chestReady(chest),
+                          smallSize: 9,
+                          backgroundColor: AppColors.danger,
+                          child: const Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: 18),
+                        ),
                       ],
                     ),
                   ),

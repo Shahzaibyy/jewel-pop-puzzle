@@ -16,9 +16,10 @@ class BoardLayout {
     tray = Rect.fromLTWH(pad, size.y - trayHeight - 10, width, trayHeight);
 
     final area = Rect.fromLTRB(pad + 6, 12, size.x - pad - 6, tray.top - 22);
-    scale = area.width / 1;
-    if (geometry.height * scale > area.height) scale = area.height / geometry.height;
-    final w = scale, h = geometry.height * scale;
+    // Fit width first; tall boards (long stripes, hearts) fit height instead.
+    final s = geometry.height * area.width > area.height ? area.height / geometry.height : area.width;
+    scale = s;
+    final w = s, h = geometry.height * s;
     board = Rect.fromLTWH(area.center.dx - w / 2, area.center.dy - h / 2, w, h);
     gemSize = geometry.gemRadius * 2 * scale;
     trayGemSize = traySlot * 0.78;

@@ -35,7 +35,7 @@ Future<void> bootstrap(Widget Function(AppServices services) builder) async {
   final services = AppServices(
     progress: await ProgressController.load(ProgressRepository(store)),
     levels: LevelRepository(),
-    audio: SilentAudioService(),
+    audio: FlameAudioService(),
     haptics: SystemHapticsService(),
     ads: NoAdsService(),
     analytics: DebugAnalyticsService(),
@@ -43,6 +43,7 @@ Future<void> bootstrap(Widget Function(AppServices services) builder) async {
   );
   await services.audio.init();
   services.applySettings();
+  services.audio.startMusic();
   // Ads load in the background; gameplay never waits for them.
   unawaited(services.ads.init());
 

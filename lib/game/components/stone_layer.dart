@@ -14,7 +14,10 @@ import '../game_controller.dart';
 /// the stone takes hits. Taps on a stone either smash it (hammer mode) or
 /// explain that it is locked.
 class StoneLayer extends PositionComponent with TapCallbacks {
-  StoneLayer({required this.controller, required this.onLockedTap}) : super(priority: 2);
+  StoneLayer({required this.controller, required this.onLockedTap, required this.clip}) : super(priority: 2);
+
+  /// Board outline to clip slabs to (rounded corners).
+  final Path Function() clip;
 
   final GameController controller;
   final void Function() onLockedTap;
@@ -117,6 +120,14 @@ class StoneLayer extends PositionComponent with TapCallbacks {
   @override
   void render(Canvas canvas) {
     if (_layout == null) return;
+    canvas
+      ..save()
+      ..clipPath(clip());
+    _renderStones(canvas);
+    canvas.restore();
+  }
+
+  void _renderStones(Canvas canvas) {
     for (final s in controller.level.stones) {
       final hits = controller.state.stoneHits[s.region] ?? 0;
       if (hits <= 0) continue;

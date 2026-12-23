@@ -70,6 +70,7 @@ class PuzzleRules {
     trayCapacity: level.trayCapacity,
     stoneHits: {for (final s in level.stones) s.region: s.hits},
     moves: 0,
+    moveLimit: level.moveLimit,
   );
 
   bool isMisplaced(PuzzleState s, int slot) {
@@ -87,7 +88,7 @@ class PuzzleRules {
   }
 
   bool canMove(PuzzleState s, Move m) {
-    if (status(s) != PuzzleStatus.playing) return false;
+    if (s.movesLeft <= 0 || isSolved(s)) return false;
     switch (m) {
       case BoardMove(:final slot):
         if (slot < 0 || slot >= s.slots.length) return false;
@@ -102,7 +103,7 @@ class PuzzleRules {
   }
 
   List<Move> legalMoves(PuzzleState s) {
-    if (isSolved(s)) return const [];
+    if (isSolved(s) || s.movesLeft <= 0) return const [];
     return [
       for (var i = 0; i < s.slots.length; i++)
         if (_boardLegal(s, i)) BoardMove(i),
@@ -135,6 +136,7 @@ class PuzzleRules {
 
   PuzzleStatus status(PuzzleState s) {
     if (isSolved(s)) return PuzzleStatus.won;
+    if (s.movesLeft <= 0) return PuzzleStatus.lost;
     for (var i = 0; i < s.slots.length; i++) {
       if (_boardLegal(s, i)) return PuzzleStatus.playing;
     }
@@ -143,6 +145,10 @@ class PuzzleRules {
     }
     return PuzzleStatus.lost;
   }
+
+  /// Why [s] is lost (only meaningful when [status] is lost).
+  LossReason lossReason(PuzzleState s) =>
+      s.movesLeft <= 0 ? LossReason.outOfMoves : LossReason.bracketFull;
 
   MoveResult apply(PuzzleState s, Move m, {bool countMove = true}) {
     if (!canMove(s, m)) throw StateError('Illegal move $m');

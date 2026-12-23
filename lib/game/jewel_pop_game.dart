@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:async';
+import 'dart:ui' hide TextStyle;
 
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
@@ -7,6 +8,7 @@ import 'package:flame/extensions.dart';
 import 'package:flame/game.dart';
 import 'package:flame/particles.dart';
 import 'package:flutter/animation.dart';
+import 'package:flutter/painting.dart' show FontWeight, Shadow, TextStyle;
 
 import '../core/theme/app_colors.dart';
 import '../domain/puzzle/puzzle_event.dart';
@@ -58,8 +60,12 @@ class JewelPopGame extends FlameGame {
       monochrome: level.palette.isMonochrome,
     );
     _board = BoardComponent(regionColors: AppColors.regions(level.palette));
-    _tray = TrayComponent(capacity: () => controller.state.trayCapacity);
-    _stones = StoneLayer(controller: controller, onLockedTap: onLockedTap);
+    _tray = TrayComponent(
+      capacity: () => controller.state.trayCapacity,
+      danger: () => controller.inDanger && controller.state.tray.isNotEmpty,
+      extraUsed: () => controller.session.extraSlotsActive,
+    );
+    _stones = StoneLayer(controller: controller, onLockedTap: onLockedTap, clip: () => _board.clip);
     _hintRing = _HintRing();
     await world.addAll([_board, _tray, _stones, _hintRing]);
 
@@ -146,16 +152,136 @@ class JewelPopGame extends FlameGame {
     for (final e in events) {
       switch (e) {
         case RegionSorted(:final region):
-          _burst(_regionCenter(layout, region), AppColors.gold, 26, layout.board.width * 0.5);
+          final c = _regionCenter(layout, region);
+          _burst(c, AppColors.gold, 26, layout.board.width * 0.5);
+          _wave(layout, region, c);
+          shake(4);
         case StoneBroken(:final region):
           _burst(_regionCenter(layout, region), AppColors.stone, 22, layout.board.width * 0.6);
           _burst(_regionCenter(layout, region), AppColors.gold, 10, layout.board.width * 0.3);
+          shake(9);
         case GemHome(:final toSlot):
           _burst(layout.slotCenter(toSlot).toOffset(), const Color(0xFFFFFFFF), 6, 120);
         case GemToTray() || StoneCracked():
           break;
       }
     }
+  }
+
+  /// Ripple: every gem in [region] bounces, delayed by distance from [c]
+  /// (a wave front travelling at ~900 px/s).
+  void _wave(BoardLayout layout, int region, Offset c) {
+    for (final slot in layout.geometry.regions[region].slots) {
+      final id = controller.state.slots[slot];
+      if (id < 0) continue;
+      final d = (layout.slotCenter(slot).toOffset() - c).distance;
+      _gems[id]!.pulse(4.5, delay: 0.05 + d / 900);
+    }
+  }
+
+  static const _praise = ['Nice!', 'Great!', 'Sweet!', 'Brilliant!', 'Dazzling!', 'Spectacular!'];
+
+  /// Big gold callout for combos (from 3 direct moves in a row).
+  void comboCallout(int combo) {
+    final layout = _layout;
+    if (layout == null || combo < 3) return;
+    final word = _praise[math.min((combo - 3) ~/ 2, _praise.length - 1)];
+    _callout(combo >= 5 ? '$word  x$combo' : word, layout.board.center, size: 34);
+  }
+
+  void _callout(String text, Offset at, {double size = 34}) {
+    final label = TextComponent(
+      text: text,
+      anchor: Anchor.center,
+      position: at.toVector2(),
+      priority: 20,
+      textRenderer: TextPaint(
+        style: TextStyle(
+          fontFamily: 'Outfit',
+          fontWeight: FontWeight.w900,
+          fontSize: size,
+          color: const Color(0xFFFFE08A),
+          shadows: const [
+            Shadow(color: Color(0xFF7A4A00), offset: Offset(0, 3), blurRadius: 0),
+            Shadow(color: Color(0xAA000000), offset: Offset(0, 6), blurRadius: 10),
+          ],
+        ),
+      ),
+    )..scale = Vector2.all(0.2);
+    world.add(label);
+    label
+      ..add(ScaleEffect.to(Vector2.all(1), EffectController(duration: 0.28, curve: Curves.elasticOut)))
+      ..add(MoveByEffect(Vector2(0, -50), EffectController(duration: 0.9, startDelay: 0.25, curve: Curves.easeIn)))
+      ..add(RemoveEffect(delay: 1.15));
+  }
+
+  // ------------------------------------------------------------ shake
+
+  double _shakePower = 0;
+  double _shakeTime = 0;
+
+  /// Camera shake with exponential decay (amplitude in px).
+  void shake(double power) {
+    _shakePower = math.max(_shakePower, power);
+    _shakeTime = 0;
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (_shakePower > 0.05) {
+      _shakeTime += dt;
+      final a = _shakePower * math.exp(-_shakeTime * 9);
+      camera.viewfinder.position = Vector2(
+        a * math.sin(_shakeTime * 71),
+        a * math.cos(_shakeTime * 53),
+      );
+      if (a < 0.05) {
+        _shakePower = 0;
+        camera.viewfinder.position = Vector2.zero();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ win
+
+  /// Candy-style finale: every gem swells and bursts, in a wave spreading
+  /// from the last gem placed. [onPop] fires per burst (sound + haptic are
+  /// the screen's job). Completes when the last gem is gone.
+  Future<void> celebrate({required void Function(int index, int total) onPop}) {
+    final layout = _layout;
+    if (layout == null) return Future.value();
+    final done = Completer<void>();
+    final last = controller.lastEvents.whereType<GemHome>().lastOrNull;
+    final origin = last == null ? layout.board.center : layout.slotCenter(last.toSlot).toOffset();
+    final gems = _gems.values.toList()
+      ..sort(
+        (a, b) => (a.position.toOffset() - origin).distance.compareTo((b.position.toOffset() - origin).distance),
+      );
+    final maxD = gems.isEmpty ? 1.0 : (gems.last.position.toOffset() - origin).distance + 1;
+    // Wave lasts ~1.1 s regardless of board size.
+    final colors = AppColors.gems(controller.level.palette);
+    var popped = 0;
+    _callout('SORTED!', layout.board.center, size: 46);
+    shake(6);
+    for (var i = 0; i < gems.length; i++) {
+      final g = gems[i];
+      final d = (g.position.toOffset() - origin).distance;
+      g.crush(0.25 + 1.1 * d / maxD, () {
+        popped++;
+        final color = colors[controller.rules.gemColor[g.gemId] % colors.length];
+        _burst(g.position.toOffset(), color, 9, 160 + layout.gemSize * 2);
+        _burst(g.position.toOffset(), const Color(0xFFFFFFFF), 3, 90);
+        onPop(popped, gems.length);
+        if (popped == gems.length) {
+          shake(10);
+          _burst(layout.board.center, AppColors.gold, 40, layout.board.width * 0.8);
+          Future<void>.delayed(const Duration(milliseconds: 450), done.complete);
+        }
+      });
+    }
+    if (gems.isEmpty) done.complete();
+    return done.future;
   }
 
   Offset _regionCenter(BoardLayout layout, int region) {
