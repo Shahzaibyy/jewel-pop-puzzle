@@ -14,6 +14,7 @@ import 'services/ads/ad_service.dart';
 import 'services/analytics/analytics_service.dart';
 import 'services/audio/audio_service.dart';
 import 'services/haptics/haptics_service.dart';
+import 'services/store/store_service.dart';
 
 /// Builds every dependency, installs global error handlers, then runs the app.
 Future<void> bootstrap(Widget Function(AppServices services) builder) async {
@@ -38,6 +39,7 @@ Future<void> bootstrap(Widget Function(AppServices services) builder) async {
     haptics: SystemHapticsService(),
     ads: NoAdsService(),
     analytics: DebugAnalyticsService(),
+    store: DebugStoreService(),
   );
   await services.audio.init();
   services.applySettings();

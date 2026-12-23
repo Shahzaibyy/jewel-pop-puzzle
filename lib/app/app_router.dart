@@ -1,32 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/achievements/achievements_screen.dart';
+import '../features/boosts/lucky_wheel_screen.dart';
+import '../features/boosts/mystery_chest_screen.dart';
+import '../features/collection/achievements_screen.dart';
+import '../features/collection/collection_screen.dart';
 import '../features/gameplay/gameplay_screen.dart';
-import '../features/home/home_screen.dart';
-import '../features/level_select/level_select_screen.dart';
-import '../features/settings/settings_screen.dart';
+import '../features/shell/main_shell.dart';
 import '../features/splash/splash_screen.dart';
 
 /// Route names in one place. Screens never hard-code strings.
 abstract final class AppRoutes {
   static const splash = '/';
-  static const home = '/home';
-  static const levels = '/levels';
+
+  /// Home / Levels / Shop tabs. Argument: [ShellTab].
+  static const shell = '/main';
   static const play = '/play';
   static const achievements = '/achievements';
-  static const settings = '/settings';
+  static const collection = '/collection';
+  static const lucky = '/lucky';
+  static const mystery = '/mystery';
 }
 
 abstract final class AppRouter {
   static Route<void> onGenerateRoute(RouteSettings settings) {
     final Widget page = switch (settings.name) {
       AppRoutes.splash => const SplashScreen(),
-      AppRoutes.home => const HomeScreen(),
-      AppRoutes.levels => const LevelSelectScreen(),
+      AppRoutes.shell => MainShell(initialTab: settings.arguments as ShellTab? ?? ShellTab.home),
       AppRoutes.play => GameplayScreen(levelId: settings.arguments as int? ?? 1),
       AppRoutes.achievements => const AchievementsScreen(),
-      AppRoutes.settings => const SettingsScreen(),
-      _ => const HomeScreen(),
+      AppRoutes.collection => const CollectionScreen(),
+      AppRoutes.lucky => const LuckyWheelScreen(),
+      AppRoutes.mystery => const MysteryChestScreen(),
+      _ => const MainShell(initialTab: ShellTab.home),
     };
     return PageRouteBuilder<void>(
       settings: settings,
@@ -35,5 +40,10 @@ abstract final class AppRouter {
       transitionsBuilder: (_, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
     );
+  }
+
+  /// Back to the main tabs, clearing gameplay and sub-screens.
+  static void toShell(BuildContext context, [ShellTab tab = ShellTab.home]) {
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.shell, (_) => false, arguments: tab);
   }
 }

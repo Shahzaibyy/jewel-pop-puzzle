@@ -1,13 +1,7 @@
 /// Global tunables. Gameplay balance values live in level JSON, not here.
 abstract final class GameConstants {
-  static const appName = 'Jewel Pop Puzzle';
-
-  /// Number of bundled level files in assets/levels/.
-  static const levelCount = 3;
-
-  /// Logical game resolution. The camera scales it to any screen.
-  static const worldWidth = 720.0;
-  static const worldHeight = 1280.0;
+  static const appName = 'Jewel Pop-In';
+  static const tagline = 'Gem Sort Puzzle';
 
   /// Show an interstitial at most every N completed levels.
   static const interstitialEvery = 3;

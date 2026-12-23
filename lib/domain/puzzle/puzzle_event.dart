@@ -1,24 +1,38 @@
-import 'gem_color.dart';
-
 /// What happened during a move, in order. The game layer turns these into
-/// sounds, haptics and particles; the rules never depend on them.
+/// flights, particles, sounds and haptics; the rules never depend on them.
 sealed class PuzzleEvent {
   const PuzzleEvent();
 }
 
-class GemCollected extends PuzzleEvent {
-  const GemCollected(this.gemId, this.traySlot);
+/// A gem left the board for the tray.
+class GemToTray extends PuzzleEvent {
+  const GemToTray({required this.gemId, required this.fromSlot});
   final int gemId;
-  final int traySlot;
+  final int fromSlot;
 }
 
-class GemsMatched extends PuzzleEvent {
-  const GemsMatched(this.color, this.count);
-  final GemColor color;
-  final int count;
+/// A gem landed in its home region (from the board or the tray).
+class GemHome extends PuzzleEvent {
+  const GemHome({required this.gemId, required this.toSlot, required this.fromTray});
+  final int gemId;
+  final int toSlot;
+  final bool fromTray;
+}
+
+/// Every slot of a region now holds its own color.
+class RegionSorted extends PuzzleEvent {
+  const RegionSorted(this.region);
+  final int region;
+}
+
+class StoneCracked extends PuzzleEvent {
+  const StoneCracked(this.region, this.remaining);
+  final int region;
+  final int remaining;
 }
 
 class StoneBroken extends PuzzleEvent {
-  const StoneBroken(this.stoneId);
-  final String stoneId;
+  const StoneBroken(this.region, {this.byHammer = false});
+  final int region;
+  final bool byHammer;
 }

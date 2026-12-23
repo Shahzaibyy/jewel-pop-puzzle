@@ -41,3 +41,4 @@ void main() {
     expect(policy.shouldShowAfter(6), isTrue);
   });
 }
+

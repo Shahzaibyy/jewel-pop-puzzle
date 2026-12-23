@@ -1,37 +1,43 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../domain/puzzle/booster.dart';
+import '../../daily/daily_reward_panel.dart';
 
-/// Bottom booster row. Counts come from player progress.
+/// Four booster buttons. Shows the owned count, or the coin price when
+/// none are left. The fourth slot is Hammer on stone levels, else Magnet.
 class BoosterBar extends StatelessWidget {
-  const BoosterBar({super.key, required this.counts, required this.onUse});
+  const BoosterBar({
+    super.key,
+    required this.items,
+    required this.counts,
+    required this.onUse,
+    this.active,
+  });
 
+  final List<Booster> items;
   final Map<Booster, int> counts;
-  final void Function(Booster booster) onUse;
+  final ValueChanged<Booster> onUse;
 
-  static const _items = [
-    (Booster.hint, Icons.lightbulb_outline, 'Hint'),
-    (Booster.undo, Icons.undo, 'Undo'),
-    (Booster.extraSlots, Icons.add_box_outlined, '+4 Slots'),
-    (Booster.hammer, Icons.gavel, 'Hammer'),
-  ];
+  /// Booster in an armed state (hammer waiting for a stone tap).
+  final Booster? active;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
       child: Row(
         children: [
-          for (final (booster, icon, label) in _items)
+          for (final b in items)
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
                 child: _BoosterButton(
-                  icon: icon,
-                  label: label,
-                  count: counts[booster] ?? 0,
-                  onTap: () => onUse(booster),
+                  booster: b,
+                  count: counts[b] ?? 0,
+                  active: active == b,
+                  onTap: () => onUse(b),
                 ),
               ),
             ),
@@ -43,46 +49,96 @@ class BoosterBar extends StatelessWidget {
 
 class _BoosterButton extends StatelessWidget {
   const _BoosterButton({
-    required this.icon,
-    required this.label,
+    required this.booster,
     required this.count,
+    required this.active,
     required this.onTap,
   });
 
-  final IconData icon;
-  final String label;
+  final Booster booster;
   final int count;
+  final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.outline),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            children: [
-              Badge(
-                label: Text('$count'),
-                backgroundColor: AppColors.gold,
-                textColor: AppColors.background,
-                child: Icon(icon, color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
-              ),
-            ],
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 72,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFF3A2F10) : AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: active ? AppColors.gold : AppColors.outline, width: active ? 2.4 : 1.6),
+              boxShadow: [
+                if (active) BoxShadow(color: AppColors.gold.withValues(alpha: 0.5), blurRadius: 14),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(boosterIcon(booster), color: AppColors.gold, size: 26),
+                const SizedBox(height: 4),
+                FittedBox(
+                  child: Text(
+                    booster.label,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          Positioned(
+            right: -4,
+            top: -8,
+            child: active
+                ? const CircleAvatar(
+                    radius: 11,
+                    backgroundColor: AppColors.surface,
+                    child: Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                  )
+                : count > 0
+                ? Container(
+                    constraints: const BoxConstraints(minWidth: 22),
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.goldDeep,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: AppColors.surface, width: 2),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: const TextStyle(color: Color(0xFF3A2A00), fontWeight: FontWeight.w900, fontSize: 12),
+                    ),
+                  )
+                : Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.goldDeep,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: AppColors.surface, width: 2),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CoinIcon(size: 12),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${booster.coinPrice}',
+                          style: const TextStyle(color: Color(0xFF3A2A00), fontWeight: FontWeight.w900, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }

@@ -13,7 +13,7 @@ void main() {
       coins: 120,
       highestUnlocked: 4,
       stars: {1: 3, 2: 2},
-      boosters: {Booster.hint: 5, Booster.undo: 0, Booster.extraSlots: 1, Booster.hammer: 2},
+      boosters: {Booster.hint: 5, Booster.undo: 0, Booster.extraSlots: 1, Booster.magnet: 0, Booster.hammer: 2},
       gemPieces: 3,
     );
     await repo.saveProgress(original);
@@ -28,7 +28,7 @@ void main() {
         ProgressRepository.settingsKey: '[]',
       }),
     );
-    expect((await repo.loadProgress()).coins, 0);
+    expect((await repo.loadProgress()).coins, const PlayerProgress().coins);
     expect((await repo.loadSettings()).sound, isTrue);
   });
 
@@ -48,10 +48,10 @@ void main() {
     expect(p.starsFor(1), 2);
     expect(p.highestUnlocked, 2);
     expect(p.gemPieces, 1);
-    expect(p.coins, 30 + 20);
+    expect(p.coins, const PlayerProgress().coins + 20 + 10);
 
     final reloaded = await ProgressController.load(ProgressRepository(store));
-    expect(reloaded.progress.coins, 50);
+    expect(reloaded.progress.coins, const PlayerProgress().coins + 30);
   });
 
   test('last level does not unlock past the level count', () async {

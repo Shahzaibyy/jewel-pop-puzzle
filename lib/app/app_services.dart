@@ -4,9 +4,10 @@ import '../services/ads/ad_service.dart';
 import '../services/analytics/analytics_service.dart';
 import '../services/audio/audio_service.dart';
 import '../services/haptics/haptics_service.dart';
+import '../services/store/store_service.dart';
 
 /// Composition root: every long-lived dependency, built once in
-/// bootstrap and handed down through [AppScope]. Tests build their own.
+/// bootstrap and handed down through AppScope. Tests build their own.
 class AppServices {
   AppServices({
     required this.progress,
@@ -15,6 +16,7 @@ class AppServices {
     required this.haptics,
     required this.ads,
     required this.analytics,
+    required this.store,
   });
 
   final ProgressController progress;
@@ -23,6 +25,7 @@ class AppServices {
   final HapticsService haptics;
   final AdService ads;
   final AnalyticsService analytics;
+  final StoreService store;
   final InterstitialPolicy interstitialPolicy = InterstitialPolicy();
 
   /// Keeps audio/haptics in sync with saved settings.
@@ -33,4 +36,7 @@ class AppServices {
       ..musicEnabled = s.music;
     haptics.enabled = s.haptics;
   }
+
+  /// Plays a rewarded ad when one is ready. Never required to progress.
+  Future<bool> rewarded() async => ads.rewardedReady && await ads.showRewarded();
 }

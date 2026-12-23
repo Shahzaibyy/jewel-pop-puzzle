@@ -1,101 +1,88 @@
-import 'dart:ui' as ui;
+import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/animation.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../domain/puzzle/gem.dart';
-import '../jewel_pop_game.dart';
+/// One gem. Knows nothing about rules: it renders its image, moves to the
+/// target the game gives it, and reports taps.
+class GemComponent extends SpriteComponent with TapCallbacks {
+  GemComponent({required this.gemId, required Sprite sprite, required this.onTapped})
+    : super(sprite: sprite, anchor: Anchor.center, priority: 1);
 
-/// One tappable gem. Drawn procedurally (gradient + highlight) so the
-/// boilerplate runs without art; swap [render] for a Sprite later.
-class GemComponent extends PositionComponent
-    with TapCallbacks, HasGameReference<JewelPopGame> {
-  GemComponent({required this.gem, required super.position, required double diameter})
-    : super(size: Vector2.all(diameter), anchor: Anchor.center);
+  final int gemId;
+  final void Function(int gemId) onTapped;
 
-  final Gem gem;
-  bool locked = false;
-  Effect? _hintEffect;
+  Vector2? _target;
+  double _targetScale = 1;
+  Effect? _move;
+  Effect? _scale;
+  bool hiddenUnderStone = false;
 
-  late final ui.Paint _body = ui.Paint()
-    ..shader = ui.Gradient.radial(
-      ui.Offset(size.x * 0.38, size.y * 0.35),
-      size.x * 0.65,
-      [
-        const ui.Color(0xFFFFFFFF),
-        AppColors.gem(gem.color),
-        _darken(AppColors.gem(gem.color)),
-      ],
-      [0.0, 0.35, 1.0],
-    );
-  final ui.Paint _rim = ui.Paint()
-    ..style = ui.PaintingStyle.stroke
-    ..strokeWidth = 2
-    ..color = const ui.Color(0x55000000);
-  final ui.Paint _lockedVeil = ui.Paint()..color = const ui.Color(0x99000000);
-
-  @override
-  void render(ui.Canvas canvas) {
-    final c = ui.Offset(size.x / 2, size.y / 2);
-    final r = size.x / 2;
-    canvas
-      ..drawCircle(c, r, _body)
-      ..drawCircle(c, r - 1, _rim);
-    if (locked) canvas.drawCircle(c, r, _lockedVeil);
-  }
-
-  /// Circular hit area instead of the default bounding box.
-  @override
-  bool containsLocalPoint(Vector2 point) =>
-      point.distanceTo(size / 2) <= size.x / 2;
-
-  @override
-  void onTapDown(TapDownEvent event) {
-    if (!game.controller.tap(gem.id)) _shake();
-  }
-
-  void setHinted(bool value) {
-    if (value && _hintEffect == null) {
-      _hintEffect = ScaleEffect.to(
-        Vector2.all(1.15),
-        EffectController(duration: 0.4, reverseDuration: 0.4, infinite: true),
-      );
-      add(_hintEffect!);
-    } else if (!value && _hintEffect != null) {
-      _hintEffect!.removeFromParent();
-      _hintEffect = null;
-      scale = Vector2.all(1);
+  /// Moves to [target] at [scaleTo]; animates if [animate], else snaps.
+  void goTo(Vector2 target, double scaleTo, {required bool animate, double delay = 0}) {
+    final same = _target != null && _target!.distanceTo(target) < 0.5 && _targetScale == scaleTo;
+    if (same) return;
+    _target = target.clone();
+    _targetScale = scaleTo;
+    _move?.removeFromParent();
+    _scale?.removeFromParent();
+    if (!animate) {
+      position.setFrom(target);
+      scale.setAll(scaleTo);
+      return;
     }
-  }
-
-  /// Plays the collect animation, then removes itself.
-  void collect() {
-    setHinted(false);
+    priority = 5; // fly above everything else
+    final dist = position.distanceTo(target);
+    final duration = (0.18 + dist / 2600).clamp(0.18, 0.42);
     add(
-      ScaleEffect.to(
-        Vector2.zero(),
-        EffectController(duration: 0.18, curve: Curves.easeIn),
-        onComplete: removeFromParent,
+      _move = MoveToEffect(
+        target,
+        EffectController(duration: duration, curve: Curves.easeInOutCubic, startDelay: delay),
+        onComplete: () {
+          priority = 1;
+          add(
+            SequenceEffect([
+              ScaleEffect.to(Vector2.all(scaleTo * 1.18), EffectController(duration: 0.07)),
+              ScaleEffect.to(Vector2.all(scaleTo), EffectController(duration: 0.09)),
+            ]),
+          );
+        },
+      ),
+    );
+    add(
+      _scale = ScaleEffect.to(
+        Vector2.all(scaleTo),
+        EffectController(duration: duration, startDelay: delay),
       ),
     );
   }
 
-  void _shake() {
+  /// Small side-to-side shake for a refused tap.
+  void shake() {
     add(
-      MoveByEffect(
+      MoveEffect.by(
         Vector2(6, 0),
         EffectController(duration: 0.05, reverseDuration: 0.05, repeatCount: 2),
       ),
     );
   }
 
-  static ui.Color _darken(ui.Color c) => ui.Color.from(
-    alpha: c.a,
-    red: c.r * 0.55,
-    green: c.g * 0.55,
-    blue: c.b * 0.55,
-  );
+  @override
+  void render(Canvas canvas) {
+    if (hiddenUnderStone) return;
+    super.render(canvas);
+  }
+
+  @override
+  bool containsLocalPoint(Vector2 point) {
+    if (hiddenUnderStone) return false;
+    // Slightly generous circular hit area for small boards.
+    final c = size / 2;
+    return point.distanceTo(c) <= size.x * 0.62;
+  }
+
+  @override
+  void onTapDown(TapDownEvent event) => onTapped(gemId);
 }

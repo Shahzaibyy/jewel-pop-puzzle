@@ -1,78 +1,101 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jewel_pop/domain/puzzle/gem_color.dart';
+import 'package:jewel_pop/domain/geometry/board_shapes.dart';
+import 'package:jewel_pop/domain/levels/level_def.dart';
+import 'package:jewel_pop/domain/puzzle/palette.dart';
 import 'package:jewel_pop/domain/puzzle/puzzle_event.dart';
 import 'package:jewel_pop/domain/puzzle/puzzle_rules.dart';
+import 'package:jewel_pop/domain/puzzle/puzzle_session.dart';
 import 'package:jewel_pop/domain/puzzle/puzzle_state.dart';
 
-import '../helpers/fixtures.dart';
+/// 2x2-per-quadrant board (16 slots, 4 regions) with one swap between the
+/// red (0) and blue (1) regions.
+LevelDef _level({List<StoneDef> stones = const [], int tray = 4}) {
+  final geo = BoardShapes.build(ShapeKind.quads, regions: 4, density: 2);
+  final layout = List<int>.of(geo.slotRegion);
+  final red = geo.regions[0].slots.first;
+  final blue = geo.regions[1].slots.first;
+  layout[red] = 1;
+  layout[blue] = 0;
+  return LevelDef(
+    id: 1,
+    shape: ShapeKind.quads,
+    regions: 4,
+    density: 2,
+    palette: Palette.classic,
+    trayCapacity: tray,
+    par: PuzzleRules.eulerPar(layout, geo.slotRegion, 4),
+    layout: layout,
+    stones: stones,
+  );
+}
 
 void main() {
-  PuzzleState play(PuzzleRules rules, List<int> taps) {
+  test('a swap takes par = 3: tray, direct, tray back', () {
+    final level = _level();
+    final rules = PuzzleRules(level);
+    expect(level.par, 3);
     var s = rules.initialState();
-    for (final id in taps) {
-      s = rules.tap(s, id).state;
-    }
-    return s;
-  }
+    final red = level.geometry.regions[0].slots.first;
+    final blue = level.geometry.regions[1].slots.first;
 
-  test('tapping a gem moves it to the tray', () {
-    final rules = PuzzleRules(simpleLevel());
-    final r = rules.tap(rules.initialState(), 1);
-    expect(r.state.tray, [GemColor.red]);
-    expect(r.state.board.length, 5);
-    expect(r.state.moves, 1);
-    expect((r.events.single as GemCollected).traySlot, 0);
-  });
+    // Blue gem in red region: no hole in blue yet -> tray.
+    var r = rules.apply(s, BoardMove(red));
+    expect(r.events.single, isA<GemToTray>());
+    s = r.state;
+    expect(s.tray, hasLength(1));
 
-  test('same colors are grouped in the tray', () {
-    final rules = PuzzleRules(simpleLevel());
-    final s = play(rules, [1, 3]);
-    final r = rules.tap(s, 2);
-    expect(r.state.tray, [GemColor.red, GemColor.red, GemColor.blue]);
-    expect((r.events.first as GemCollected).traySlot, 1);
-  });
+    // Red gem in blue region flies straight into the new red hole.
+    r = rules.apply(s, BoardMove(blue));
+    expect(r.events.whereType<GemHome>(), hasLength(1));
+    expect(r.events.whereType<RegionSorted>().single.region, 0);
+    s = r.state;
 
-  test('three of a color pop', () {
-    final rules = PuzzleRules(simpleLevel());
-    final s = play(rules, [1, 3, 2]);
-    final r = rules.tap(s, 5);
-    expect(r.events.whereType<GemsMatched>().single.color, GemColor.red);
-    expect(r.state.tray, [GemColor.blue]);
-  });
-
-  test('clearing everything wins', () {
-    final rules = PuzzleRules(simpleLevel());
-    final s = play(rules, [1, 2, 5, 3, 4, 6]);
+    // Tray gem goes home; board solved.
+    s = rules.apply(s, const TrayMove(0)).state;
     expect(rules.status(s), PuzzleStatus.won);
+    expect(s.moves, level.par);
   });
 
-  test('full tray loses', () {
-    final rules = PuzzleRules(simpleLevel(trayCapacity: 3));
-    final s = play(rules, [1, 3, 2]);
-    expect(rules.status(s), PuzzleStatus.lost);
-    expect(rules.canTap(s, 5), isFalse);
+  test('gems already home cannot be lifted', () {
+    final level = _level();
+    final rules = PuzzleRules(level);
+    final home = level.geometry.regions[2].slots.first;
+    expect(rules.canMove(rules.initialState(), BoardMove(home)), isFalse);
   });
 
-  test('gems under an intact stone are locked', () {
-    final rules = PuzzleRules(stoneLevel());
-    final s = rules.initialState();
-    expect(rules.canTap(s, 4), isFalse);
-    expect(() => rules.tap(s, 4), throwsStateError);
+  test('stones lock a region until enough gems land home', () {
+    final level = _level(stones: [const StoneDef(region: 1, hits: 1)]);
+    final rules = PuzzleRules(level);
+    final blue = level.geometry.regions[1].slots.first;
+    final red = level.geometry.regions[0].slots.first;
+    var s = rules.initialState();
+    expect(rules.canMove(s, BoardMove(blue)), isFalse);
+    s = rules.apply(s, BoardMove(red)).state; // to tray (blue region locked)
+    expect(rules.status(s), PuzzleStatus.lost); // nothing can land: stuck
+    final session = PuzzleSession(rules);
+    session.play(BoardMove(red));
+    expect(session.smash(1)!.single, isA<StoneBroken>());
+    expect(rules.canMove(session.state, BoardMove(blue)), isTrue);
   });
 
-  test('stone auto-breaks when no free gem is left', () {
-    final rules = PuzzleRules(stoneLevel());
-    final s = play(rules, [1, 2]);
-    final r = rules.tap(s, 3);
-    expect(r.events.whereType<StoneBroken>().single.stoneId, 's1');
-    expect(r.state.intactStones, isEmpty);
-    expect(rules.canTap(r.state, 4), isTrue);
+  test('undo restores the previous state; extra slots grow the tray once', () {
+    final level = _level(tray: 1);
+    final session = PuzzleSession(PuzzleRules(level));
+    final red = level.geometry.regions[0].slots.first;
+    session.play(BoardMove(red));
+    expect(session.state.trayFull, isTrue);
+    expect(session.addExtraSlots(), isTrue);
+    expect(session.addExtraSlots(), isFalse);
+    expect(session.state.trayCapacity, 1 + PuzzleSession.extraSlotAmount);
+    expect(session.undo(), isTrue);
+    expect(session.state.tray, isEmpty);
+    expect(session.state.trayCapacity, 1 + PuzzleSession.extraSlotAmount);
   });
 
-  test('hint prefers the color closest to a match', () {
-    final rules = PuzzleRules(simpleLevel());
-    final s = play(rules, [3]);
-    final hinted = rules.hint(s);
-    expect(s.gemById(hinted!)!.color, GemColor.blue);
+  test('magnet finishes a small board for free', () {
+    final session = PuzzleSession(PuzzleRules(_level()));
+    expect(session.magnet(), isNotNull);
+    expect(session.status, PuzzleStatus.won);
+    expect(session.state.moves, 0);
   });
 }

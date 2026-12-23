@@ -22,5 +22,6 @@ jobs:
       - run: flutter --version
       - run: flutter pub get
       - run: flutter analyze
+      # Includes test/levels/catalog_test.dart: every level is built and
+      # proven solvable without boosters.
       - run: flutter test
-      - run: dart run tool/validate_levels.dart

@@ -1,54 +1,105 @@
-import '../puzzle/gem.dart';
+import '../geometry/board_shapes.dart';
+import '../puzzle/palette.dart';
 
-/// Static, deterministic level definition loaded from JSON.
+/// Visual/difficulty tier shown in the HUD ("LEVEL 110 • HARD").
+enum LevelTier { normal, hard, special }
+
+/// A stone slab covering one region. Every gem placed in its home region
+/// (anywhere on the board) cracks each intact stone by one; at zero it
+/// shatters. The hammer booster breaks one instantly.
+class StoneDef {
+  const StoneDef({required this.region, required this.hits});
+
+  final int region;
+  final int hits;
+
+  factory StoneDef.fromJson(Map<String, dynamic> json) =>
+      StoneDef(region: json['region'] as int, hits: json['hits'] as int);
+
+  Map<String, dynamic> toJson() => {'region': region, 'hits': hits};
+}
+
+/// Static, deterministic level definition.
+///
+/// [layout] holds the starting gem color for every slot (a color equals the
+/// index of the region it belongs to). It is a permutation of the solved
+/// board, so every region always has exactly enough gems of its color.
 class LevelDef {
-  const LevelDef({
+  LevelDef({
     required this.id,
-    required this.columns,
-    required this.rows,
-    required this.par,
+    required this.shape,
+    required this.regions,
+    required this.density,
+    required this.palette,
     required this.trayCapacity,
-    required this.gems,
+    required this.par,
+    required List<int> layout,
     this.stones = const [],
-    this.matchSize = 3,
-  });
+    this.tier = LevelTier.normal,
+    this.collectible,
+  }) : layout = List.unmodifiable(layout);
+
+  /// Tray slots drawn on screen (2 rows of 8). Slots above
+  /// [trayCapacity] are shown locked until "+4 Slots" opens them.
+  static const traySlotsShown = 16;
 
   final int id;
-  final int columns;
-  final int rows;
-
-  /// Target move count used for the star rating.
-  final int par;
+  final ShapeKind shape;
+  final int regions;
+  final int density;
+  final Palette palette;
   final int trayCapacity;
 
-  /// Gems of one color needed in the tray to pop.
-  final int matchSize;
-  final List<Gem> gems;
-  final List<Stone> stones;
+  /// Optimal move count (Euler bound, or solver result with stones).
+  final int par;
+  final List<int> layout;
+  final List<StoneDef> stones;
+  final LevelTier tier;
+
+  /// Collection item awarded the first time this level is won.
+  final String? collectible;
+
+  late final BoardGeometry geometry = BoardShapes.build(
+    shape,
+    regions: regions,
+    density: density,
+  );
+
+  int get misplacedCount {
+    var n = 0;
+    for (var s = 0; s < layout.length; s++) {
+      if (layout[s] != geometry.slotRegion[s]) n++;
+    }
+    return n;
+  }
 
   factory LevelDef.fromJson(Map<String, dynamic> json) => LevelDef(
     id: json['id'] as int,
-    columns: json['columns'] as int,
-    rows: json['rows'] as int,
-    par: json['par'] as int,
+    shape: ShapeKind.values.byName(json['shape'] as String),
+    regions: json['regions'] as int,
+    density: json['density'] as int,
+    palette: Palette.parse(json['palette'] as String),
     trayCapacity: json['trayCapacity'] as int,
-    matchSize: json['matchSize'] as int? ?? 3,
-    gems: (json['gems'] as List<dynamic>)
-        .map((e) => Gem.fromJson(e as Map<String, dynamic>))
-        .toList(),
+    par: json['par'] as int,
+    layout: (json['layout'] as List<dynamic>).cast<int>(),
     stones: (json['stones'] as List<dynamic>? ?? const [])
-        .map((e) => Stone.fromJson(e as Map<String, dynamic>))
+        .map((e) => StoneDef.fromJson(e as Map<String, dynamic>))
         .toList(),
+    tier: LevelTier.values.byName(json['tier'] as String? ?? 'normal'),
+    collectible: json['collectible'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'columns': columns,
-    'rows': rows,
-    'par': par,
+    'shape': shape.name,
+    'regions': regions,
+    'density': density,
+    'palette': palette.name,
     'trayCapacity': trayCapacity,
-    'matchSize': matchSize,
-    'gems': gems.map((g) => g.toJson()).toList(),
+    'par': par,
+    'layout': layout,
     'stones': stones.map((s) => s.toJson()).toList(),
+    'tier': tier.name,
+    'collectible': ?collectible,
   };
 }

@@ -1,54 +1,71 @@
-import 'gem.dart';
-import 'gem_color.dart';
-
 enum PuzzleStatus { playing, won, lost }
 
 /// Immutable snapshot of a puzzle. Undo keeps a stack of these.
+///
+/// Gems have stable ids (0..n-1) so the renderer can animate the exact gem
+/// that moved; a gem's color never changes and lives in the rules.
 class PuzzleState {
   PuzzleState({
-    required List<Gem> board,
-    required List<GemColor> tray,
+    required List<int> slots,
+    required List<int> tray,
     required this.trayCapacity,
-    required Set<String> intactStones,
+    required Map<int, int> stoneHits,
     required this.moves,
-  }) : board = List.unmodifiable(board),
+  }) : slots = List.unmodifiable(slots),
        tray = List.unmodifiable(tray),
-       intactStones = Set.unmodifiable(intactStones);
+       stoneHits = Map.unmodifiable(stoneHits);
 
-  /// Gems still on the board.
-  final List<Gem> board;
+  static const hole = -1;
 
-  /// Gems in the collection tray, grouped by color.
-  final List<GemColor> tray;
+  /// Gem id per board slot, or [hole].
+  final List<int> slots;
+
+  /// Gem ids waiting in the tray, left to right.
+  final List<int> tray;
   final int trayCapacity;
 
-  /// Stones not yet broken.
-  final Set<String> intactStones;
+  /// Remaining hits per stone region. 0 = shattered.
+  final Map<int, int> stoneHits;
   final int moves;
 
-  bool isLocked(Gem gem) =>
-      gem.stoneId != null && intactStones.contains(gem.stoneId);
+  bool get trayFull => tray.length >= trayCapacity;
 
-  Gem? gemById(int id) {
-    for (final g in board) {
-      if (g.id == id) return g;
-    }
-    return null;
+  bool isStoneIntact(int region) => (stoneHits[region] ?? 0) > 0;
+
+  int? slotOfGem(int gemId) {
+    final i = slots.indexOf(gemId);
+    return i < 0 ? null : i;
   }
 
-  int trayCount(GemColor color) => tray.where((c) => c == color).length;
-
   PuzzleState copyWith({
-    List<Gem>? board,
-    List<GemColor>? tray,
+    List<int>? slots,
+    List<int>? tray,
     int? trayCapacity,
-    Set<String>? intactStones,
+    Map<int, int>? stoneHits,
     int? moves,
   }) => PuzzleState(
-    board: board ?? this.board,
+    slots: slots ?? this.slots,
     tray: tray ?? this.tray,
     trayCapacity: trayCapacity ?? this.trayCapacity,
-    intactStones: intactStones ?? this.intactStones,
+    stoneHits: stoneHits ?? this.stoneHits,
     moves: moves ?? this.moves,
   );
+
+  /// Compact key for search/dedup (solver). Tray order doesn't matter for
+  /// legality, so it is sorted by color.
+  String key(List<int> gemColor) {
+    final b = StringBuffer();
+    for (final g in slots) {
+      b.writeCharCode(g == hole ? 95 : 65 + gemColor[g]);
+    }
+    b.write('|');
+    final t = [for (final g in tray) gemColor[g]]..sort();
+    t.forEach(b.write);
+    b.write('|');
+    final stones = stoneHits.keys.toList()..sort();
+    for (final s in stones) {
+      b.write('$s:${stoneHits[s]},');
+    }
+    return b.toString();
+  }
 }

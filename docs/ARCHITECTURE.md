@@ -74,7 +74,9 @@ ads are always optional.
 
 ## Levels
 
-Levels are static JSON files in `assets/levels/`. `LevelValidator` checks the
-structure and color balance, and `LevelSolver` proves each level is winnable
-without boosters. Both run in CI (`tool/validate_levels.dart` and
-`test/levels/`). After adding a level, increment `GameConstants.levelCount`.
+`LevelCatalog` builds every level from its id with a fixed PRNG (mulberry32),
+so the same id always gives the same board on every device and Dart version.
+Each layout is a constructive multiset derangement of the solved board, and
+`LevelSolver` (the greedy Euler-chain strategy that also powers Hint and
+Magnet) must win it within the tray before the level is accepted; its move
+count becomes par. `test/levels/catalog_test.dart` checks all levels in CI.

@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_router.dart';
 import '../../app/app_scope.dart';
 import '../../app/app_services.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/widgets/game_background.dart';
+import '../../core/widgets/ui_kit.dart';
+import '../../data/repositories/progress_controller.dart';
 import '../../domain/levels/level_def.dart';
 import '../../domain/progression/star_rating.dart';
 import '../../domain/puzzle/booster.dart';
@@ -16,9 +19,11 @@ import '../../game/game_controller.dart';
 import '../../game/jewel_pop_game.dart';
 import '../../services/audio/audio_service.dart';
 import '../../services/haptics/haptics_service.dart';
+import '../settings/settings_panel.dart';
+import '../shell/main_shell.dart';
 import 'widgets/booster_bar.dart';
 import 'widgets/game_hud.dart';
-import 'widgets/result_panel.dart';
+import 'widgets/result_panels.dart';
 
 /// Hosts the Flame game and the Flutter HUD around it.
 /// Flutter owns menus/overlays; Flame owns the board.
@@ -38,7 +43,13 @@ class _GameplayScreenState extends State<GameplayScreen> {
   GameController? _controller;
   JewelPopGame? _game;
   int? _earnedStars;
+  WinReward? _reward;
+  bool _doubled = false;
   bool _resultHandled = false;
+  bool _tutorial = false;
+
+  /// Booster bought with coins for the hammer, charged when it lands.
+  bool _hammerPaidWithCoins = false;
 
   @override
   void dispose() {
@@ -48,31 +59,77 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   void _start(LevelDef level) {
-    final controller = GameController(level, onEvents: _onEvents)
+    final controller = GameController(level, onEvents: _onEvents, onRefused: _onRefused)
       ..addListener(_onStateChanged);
     _controller = controller;
-    _game = JewelPopGame(controller: controller);
+    _game = JewelPopGame(
+      controller: controller,
+      colorblind: _services.progress.settings.colorblind,
+      onLockedTap: () => _hint('This region is locked. Place gems home to crack the stone.'),
+    );
     _services.analytics.logEvent('level_start', {'level': level.id});
+    _tutorial = level.id == 1 && !_services.progress.progress.tutorialDone;
+    if (_tutorial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => controller.showHint());
+    }
   }
 
   void _onEvents(List<PuzzleEvent> events) {
     for (final e in events) {
       switch (e) {
-        case GemCollected():
+        case GemToTray():
+          _services.audio.play(Sfx.tap);
+          _services.haptics.trigger(HapticKind.selection);
+        case GemHome():
           _services.audio.play(Sfx.collect);
           _services.haptics.trigger(HapticKind.light);
-        case GemsMatched():
+        case RegionSorted():
           _services.audio.play(Sfx.pop);
           _services.haptics.trigger(HapticKind.medium);
-        case StoneBroken():
+        case StoneCracked():
+          break;
+        case StoneBroken(:final byHammer):
           _services.audio.play(Sfx.stoneBreak);
           _services.haptics.trigger(HapticKind.heavy);
+          if (byHammer) unawaited(_chargeHammer());
       }
+    }
+    // Keep guiding the first-time player through level 1.
+    if (_tutorial && _controller?.status == PuzzleStatus.playing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _controller?.showHint());
+    }
+  }
+
+  void _onRefused(TapRefusal reason, int gemId) {
+    _services.haptics.trigger(HapticKind.light);
+    switch (reason) {
+      case TapRefusal.alreadyHome:
+        _hint('That gem is already home. Tap gems sitting in the wrong color.');
+      case TapRefusal.noHole:
+        _hint('No space in its color yet. Move a wrong gem out of that region first.');
+      case TapRefusal.trayFull:
+        _hint('The bracket is full. Send a tray gem home first.');
+      case TapRefusal.locked || TapRefusal.paused:
+        break;
+    }
+  }
+
+  void _hint(String message) {
+    if (mounted) showToast(context, message);
+  }
+
+  Future<void> _chargeHammer() async {
+    if (_hammerPaidWithCoins) {
+      _hammerPaidWithCoins = false;
+      await _services.progress.spendCoins(Booster.hammer.coinPrice);
+    } else {
+      await _services.progress.spendBooster(Booster.hammer);
     }
   }
 
   Future<void> _onStateChanged() async {
     final controller = _controller!;
+    if (mounted) setState(() {});
     if (_resultHandled || !controller.isOver) return;
     _resultHandled = true;
     final level = controller.level;
@@ -83,53 +140,110 @@ class _GameplayScreenState extends State<GameplayScreen> {
         boostersUsed: controller.session.boostersUsed(),
       );
       _services.audio.play(Sfx.win);
-      await _services.progress.recordWin(
+      _services.haptics.trigger(HapticKind.heavy);
+      if (_tutorial) await _services.progress.setTutorialDone(true);
+      final reward = await _services.progress.recordWin(
         levelId: level.id,
         stars: stars,
         levelCount: _services.levels.levelCount,
+        collectible: level.collectible,
       );
       _services.analytics.logEvent('level_win', {'level': level.id, 'stars': stars});
-      if (mounted) setState(() => _earnedStars = stars);
+      // Let the last gem land and the sparkle play before the panel.
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      if (mounted) {
+        setState(() {
+          _earnedStars = stars;
+          _reward = reward;
+        });
+      }
     } else {
       _services.audio.play(Sfx.lose);
       _services.analytics.logEvent('level_fail', {'level': level.id});
+      await Future<void>.delayed(const Duration(milliseconds: 400));
       if (mounted) setState(() {});
     }
   }
 
+  bool _applicable(Booster booster) {
+    final c = _controller!;
+    final s = c.session;
+    return switch (booster) {
+      Booster.hint => c.status == PuzzleStatus.playing,
+      Booster.undo => s.canUndo,
+      Booster.extraSlots => !s.extraSlotsActive,
+      Booster.magnet => c.status == PuzzleStatus.playing,
+      Booster.hammer => s.hasIntactStone,
+    };
+  }
+
+  /// Pays for a booster from inventory, else coins. Returns false (and
+  /// explains) when the player can't afford it.
+  Future<bool> _pay(Booster booster) async {
+    final progress = _services.progress;
+    if (await progress.spendBooster(booster)) return true;
+    if (await progress.spendCoins(booster.coinPrice)) return true;
+    _hint('Not enough coins for ${booster.label}. Visit the Shop or spin the Lucky wheel!');
+    return false;
+  }
+
   Future<void> _useBooster(Booster booster) async {
     final controller = _controller;
-    if (controller == null || controller.paused) return;
-    final session = controller.session;
-    final applicable = switch (booster) {
-      Booster.hint => controller.status == PuzzleStatus.playing,
-      Booster.undo => session.canUndo,
-      Booster.extraSlots => !session.extraSlotsActive,
-      Booster.hammer => controller.state.intactStones.isNotEmpty,
-    };
-    if (!applicable) return;
-
-    if (!await _services.progress.spendBooster(booster)) {
-      // Optional rewarded ad; never required to progress.
-      if (_services.ads.rewardedReady && await _services.ads.showRewarded()) {
-        await _services.progress.grantBooster(booster);
-        await _services.progress.spendBooster(booster);
-      } else {
-        _toast('No ${booster.name} left');
-        return;
-      }
+    if (controller == null || controller.paused || controller.isOver) return;
+    if (booster == Booster.hammer && controller.hammerMode) {
+      controller.setHammerMode(false);
+      return;
     }
+    if (!_applicable(booster)) {
+      _hint(switch (booster) {
+        Booster.undo => 'Nothing to undo yet.',
+        Booster.extraSlots => '+4 Slots is already active.',
+        Booster.hammer => 'No stones left to break.',
+        _ => 'Not available right now.',
+      });
+      return;
+    }
+    if (booster == Booster.hammer) {
+      // Charged when a stone is actually smashed.
+      final p = _services.progress.progress;
+      if (p.boosterCount(Booster.hammer) == 0) {
+        if (p.coins < Booster.hammer.coinPrice) {
+          _hint('Not enough coins for Hammer.');
+          return;
+        }
+        _hammerPaidWithCoins = true;
+      }
+      controller.setHammerMode(true);
+      return;
+    }
+    if (!await _pay(booster)) return;
     switch (booster) {
       case Booster.hint:
-        controller.showHint();
+        if (!controller.showHint()) _hint('No hint available.');
       case Booster.undo:
         controller.undo();
       case Booster.extraSlots:
         controller.addExtraSlots();
-        _resultHandled = false;
+      case Booster.magnet:
+        controller.magnet();
       case Booster.hammer:
-        controller.useHammer();
+        break;
     }
+  }
+
+  Future<void> _reviveWithSlots({required bool ad}) async {
+    final controller = _controller!;
+    if (ad) {
+      if (!await _services.rewarded()) {
+        _hint('No video available right now. Try coins or retry for free.');
+        return;
+      }
+    } else if (!await _services.progress.spendCoins(Booster.extraSlots.coinPrice)) {
+      _hint('Not enough coins.');
+      return;
+    }
+    controller.addExtraSlots();
+    setState(() => _resultHandled = false);
   }
 
   void _restart() {
@@ -137,44 +251,79 @@ class _GameplayScreenState extends State<GameplayScreen> {
     setState(() {
       _resultHandled = false;
       _earnedStars = null;
+      _reward = null;
+      _doubled = false;
+      _hammerPaidWithCoins = false;
     });
+  }
+
+  Future<void> _doubleCoins() async {
+    final reward = _reward;
+    if (reward == null || _doubled) return;
+    if (!await _services.rewarded()) {
+      _hint('No video available right now. Try again later.');
+      return;
+    }
+    await _services.progress.addCoins(reward.coins);
+    setState(() => _doubled = true);
   }
 
   Future<void> _next() async {
     final next = widget.levelId + 1;
     final navigator = Navigator.of(context);
-    if (_services.interstitialPolicy.shouldShowAfter(widget.levelId)) {
+    if (!_services.progress.progress.noAds && _services.interstitialPolicy.shouldShowAfter(widget.levelId)) {
       await _services.ads.showInterstitial();
     }
+    if (!mounted) return;
     if (next > _services.levels.levelCount) {
-      unawaited(navigator.pushReplacementNamed(AppRoutes.levels));
+      AppRouter.toShell(context, ShellTab.levels);
     } else {
       unawaited(navigator.pushReplacementNamed(AppRoutes.play, arguments: next));
     }
   }
 
-  void _toast(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _pause() {
+    final controller = _controller;
+    if (controller == null || controller.isOver) return;
+    controller.setPaused(true);
+    showSettingsPanel(
+      context,
+      onResume: () => controller.setPaused(false),
+      onRestart: _restart,
+      onQuit: () => AppRouter.toShell(context, ShellTab.levels),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: GameBackground(
-        child: FutureBuilder<LevelDef>(
-          future: _level,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Center(child: Text('Could not load level: ${snapshot.error}'));
-            }
-            final level = snapshot.data;
-            if (level == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (_controller == null) _start(level);
-            return _buildGame(_controller!, _game!);
-          },
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          final c = _controller;
+          if (c == null || c.isOver) {
+            AppRouter.toShell(context, ShellTab.levels);
+          } else {
+            _pause();
+          }
+        }
+      },
+      child: Scaffold(
+        body: GameBackground(
+          child: FutureBuilder<LevelDef>(
+            future: _level,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(child: Text('Could not load level: ${snapshot.error}'));
+              }
+              final level = snapshot.data;
+              if (level == null) {
+                return const Center(child: CircularProgressIndicator(color: AppColors.gold));
+              }
+              if (_controller == null) _start(level);
+              return _buildGame(_controller!, _game!);
+            },
+          ),
         ),
       ),
     );
@@ -182,51 +331,62 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   Widget _buildGame(GameController controller, JewelPopGame game) {
     return ListenableBuilder(
-      listenable: Listenable.merge([controller, _services.progress]),
+      listenable: _services.progress,
       builder: (context, _) {
         final progress = _services.progress.progress;
+        final won = controller.status == PuzzleStatus.won && _reward != null;
+        final lost = controller.status == PuzzleStatus.lost && _resultHandled;
+        final fourth = controller.level.stones.isNotEmpty ? Booster.hammer : Booster.magnet;
         return Stack(
           children: [
             Column(
               children: [
-                GameHud(
-                  controller: controller,
-                  coins: progress.coins,
-                  onPause: () => controller.setPaused(true),
-                ),
+                GameHud(controller: controller, coins: progress.coins, onPause: _pause),
+                if (_tutorial && !won)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
+                    child: Text(
+                      'Each color has a home region. Tap a gem in the wrong region: it flies home, '
+                      'or waits in the bracket below until there is space.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 Expanded(child: GameWidget(game: game)),
-                BoosterBar(counts: progress.boosters, onUse: _useBooster),
+                BoosterBar(
+                  items: [Booster.hint, Booster.undo, Booster.extraSlots, fourth],
+                  counts: progress.boosters,
+                  active: controller.hammerMode ? Booster.hammer : null,
+                  onUse: _useBooster,
+                ),
               ],
             ),
-            if (controller.paused)
-              ResultPanel(
-                title: 'PAUSED',
-                primaryLabel: 'RESUME',
-                onPrimary: () => controller.setPaused(false),
-                secondaryLabel: 'Restart',
-                onSecondary: _restart,
-              )
-            else if (controller.status == PuzzleStatus.won && _earnedStars != null)
-              ResultPanel(
-                title: 'LEVEL ${controller.level.id} COMPLETE!',
-                subtitle: '+${coinReward(_earnedStars!)} coins',
-                stars: _earnedStars,
-                primaryLabel: 'NEXT LEVEL',
-                onPrimary: _next,
-                secondaryLabel: 'Back to Home',
-                onSecondary: () => Navigator.of(context).pushNamedAndRemoveUntil(
-                  AppRoutes.home,
-                  (_) => false,
+            if (won)
+              ResultOverlay(
+                child: LevelCompletePanel(
+                  levelId: controller.level.id,
+                  stars: _earnedStars!,
+                  moves: controller.state.moves,
+                  par: controller.level.par,
+                  reward: _reward!,
+                  gemPieces: progress.gemPieces,
+                  doubled: _doubled,
+                  isLast: widget.levelId >= _services.levels.levelCount,
+                  onDouble: _doubleCoins,
+                  onNext: _next,
+                  onHome: () => AppRouter.toShell(context),
                 ),
               )
-            else if (controller.status == PuzzleStatus.lost)
-              ResultPanel(
-                title: 'TRAY FULL',
-                subtitle: 'Use +4 Slots or try again',
-                primaryLabel: 'RETRY',
-                onPrimary: _restart,
-                secondaryLabel: '+4 Slots',
-                onSecondary: () => _useBooster(Booster.extraSlots),
+            else if (lost)
+              ResultOverlay(
+                child: BracketFullPanel(
+                  canAddSlots: !controller.session.extraSlotsActive,
+                  coinPrice: Booster.extraSlots.coinPrice,
+                  onWatchAd: () => _reviveWithSlots(ad: true),
+                  onBuy: () => _reviveWithSlots(ad: false),
+                  onRetry: _restart,
+                  onQuit: () => AppRouter.toShell(context, ShellTab.levels),
+                ),
               ),
           ],
         );

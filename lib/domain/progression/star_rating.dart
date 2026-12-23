@@ -14,4 +14,4 @@ int starRating({
 }
 
 /// Coins awarded for a win.
-int coinReward(int stars) => 10 + stars * 10;
+int coinReward(int stars) => stars * 10;
