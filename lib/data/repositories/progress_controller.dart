@@ -186,6 +186,30 @@ class ProgressController extends ChangeNotifier {
     return booster;
   }
 
+  // ------------------------------------------------------------ videos
+
+  /// Shop video rewards per day (industry norm: a handful, so videos stay
+  /// a treat and never replace playing).
+  static const adRewardsPerDay = 8;
+  int get adRewardsPerDayLabel => adRewardsPerDay;
+
+  int adRewardsLeft(DateTime now) => _progress.adRewardDay == DailyCalendar.dayNumber(now)
+      ? (adRewardsPerDay - _progress.adRewardsUsed).clamp(0, adRewardsPerDay)
+      : adRewardsPerDay;
+
+  /// Counts one Shop video reward for today.
+  Future<void> noteAdReward(DateTime now) async {
+    final today = DailyCalendar.dayNumber(now);
+    final used = _progress.adRewardDay == today ? _progress.adRewardsUsed : 0;
+    _progress = _progress.copyWith(adRewardDay: today, adRewardsUsed: used + 1);
+    await _persist();
+  }
+
+  Future<void> addGems(int amount) async {
+    _progress = _progress.copyWith(gems: _progress.gems + amount);
+    await _persist();
+  }
+
   // ------------------------------------------------------------ misc
 
   Future<void> setNoAds() async {

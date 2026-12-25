@@ -37,10 +37,16 @@ class _LuckyWheelScreenState extends State<LuckyWheelScreen> with SingleTickerPr
   Future<void> _go() async {
     if (_spinning) return;
     final services = AppScope.of(context);
-    if (!await services.progress.spendGems(LuckyWheel.gemCost)) {
-      if (mounted) showToast(context, 'You need a gem to spin. Earn gems with 3-star clears!');
+    // Out of gems: the button offers one free spin for a video instead.
+    if (services.progress.progress.gems < LuckyWheel.gemCost) {
+      if (!await services.rewarded()) {
+        if (mounted) showToast(context, 'No video right now. Earn gems with 3-star clears!');
+        return;
+      }
+    } else if (!await services.progress.spendGems(LuckyWheel.gemCost)) {
       return;
     }
+    if (!mounted) return;
     final index = _rng.nextInt(LuckyWheel.slices.length);
     setState(() {
       _spinning = true;
@@ -109,8 +115,10 @@ class _LuckyWheelScreenState extends State<LuckyWheelScreen> with SingleTickerPr
                 BoostInventory(counts: p.boosters),
                 const SizedBox(height: 14),
                 GameButton(
-                  label: 'SPIN WHEEL • ${LuckyWheel.gemCost} GEM',
-                  icon: Icons.diamond,
+                  label: p.gems >= LuckyWheel.gemCost
+                      ? 'SPIN WHEEL • ${LuckyWheel.gemCost} GEM'
+                      : '▶ FREE SPIN • WATCH VIDEO',
+                  icon: p.gems >= LuckyWheel.gemCost ? Icons.diamond : Icons.play_circle_fill_rounded,
                   onPressed: _spinning ? null : _go,
                 ),
                 const SizedBox(height: 8),

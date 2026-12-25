@@ -13,6 +13,7 @@ import 'package:flutter/painting.dart' show FontWeight, Shadow, TextStyle;
 import '../core/theme/app_colors.dart';
 import '../domain/puzzle/puzzle_event.dart';
 import 'board_layout.dart';
+import 'callouts.dart';
 import 'components/board_component.dart';
 import 'components/gem_component.dart';
 import 'components/stone_layer.dart';
@@ -179,14 +180,19 @@ class JewelPopGame extends FlameGame {
     }
   }
 
-  static const _praise = ['Nice!', 'Great!', 'Sweet!', 'Brilliant!', 'Dazzling!', 'Spectacular!'];
-
   /// Big gold callout for combos (from 3 direct moves in a row).
   void comboCallout(int combo) {
     final layout = _layout;
-    if (layout == null || combo < 3) return;
-    final word = _praise[math.min((combo - 3) ~/ 2, _praise.length - 1)];
+    final word = praiseFor(combo);
+    if (layout == null || word == null) return;
     _callout(combo >= 5 ? '$word  x$combo' : word, layout.board.center, size: 34);
+  }
+
+  /// A big word over the board (sorted colors, warnings), above combos.
+  void banner(String text, {double size = 40}) {
+    final layout = _layout;
+    if (layout == null) return;
+    _callout(text, layout.board.center - const Offset(0, 56), size: size);
   }
 
   void _callout(String text, Offset at, {double size = 34}) {

@@ -10,7 +10,6 @@ import 'package:jewel_pop/services/ads/ad_service.dart';
 import 'package:jewel_pop/services/analytics/analytics_service.dart';
 import 'package:jewel_pop/services/audio/audio_service.dart';
 import 'package:jewel_pop/services/haptics/haptics_service.dart';
-import 'package:jewel_pop/services/store/store_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Example of testing a screen with fake services: no plugins, no network.
@@ -28,7 +27,6 @@ void main() {
       haptics: SystemHapticsService(),
       ads: NoAdsService(),
       analytics: DebugAnalyticsService(),
-      store: DebugStoreService(),
     );
 
     await tester.pumpWidget(

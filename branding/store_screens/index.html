@@ -1,0 +1,103 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Lilita; src: url(assets/LilitaOne.ttf); }
+@font-face { font-family: Inter; src: url(assets/Inter-Medium.ttf); font-weight: 500; }
+@font-face { font-family: Inter; src: url(assets/Inter-SemiBold.ttf); font-weight: 600; }
+* { margin:0; box-sizing:border-box; }
+body { width:8640px; height:1920px; overflow:hidden; font-family:Inter; color:#fff;
+  background: radial-gradient(1400px 1100px at 50% 35%, #E8263F 0%, #C8102E 45%, #6E0018 100%); }
+.grid { position:absolute; inset:0; opacity:.07;
+  background-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
+  background: repeating-linear-gradient(0deg, transparent 0 116px, #fff 116px 128px),
+              repeating-linear-gradient(90deg, transparent 0 116px, #fff 116px 128px); }
+.rays { position:absolute; top:0; width:1080px; height:1920px; opacity:.16;
+  background: repeating-conic-gradient(from 0deg at 50% 52%, #FFD24A 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 52%, #000 0, transparent 70%); }
+svg.ribbon { position:absolute; left:0; top:0; }
+.panel { position:absolute; top:0; width:1080px; height:1920px; overflow:hidden; }
+.head { position:absolute; left:40px; right:40px; text-align:center; }
+h1 { font-family:Lilita; font-weight:400; font-size:118px; line-height:1.08; letter-spacing:1px;
+  text-shadow: 0 8px 0 #5A0012, 0 18px 40px rgba(60,0,10,.5); }
+.mk { display:inline-block; color:#C8102E; background:linear-gradient(180deg, #FFE45C, #FFC928);
+  padding:4px 34px 10px; border-radius:22px; transform:rotate(-2deg); margin-top:14px;
+  text-shadow:none; box-shadow: 0 10px 0 #B36B00, 0 24px 50px rgba(60,0,10,.45); }
+.gd { color:#FFC928; }
+.head p { font-size:40px; font-weight:600; color:#FFE3E6; margin-top:34px; line-height:1.3; }
+.phone { position:absolute; padding:16px; border-radius:76px; background:#14090C;
+  box-shadow: 0 0 0 6px #FFC928, 0 50px 110px rgba(40,0,8,.6); }
+.phone img { display:block; width:100%; border-radius:60px; }
+.pop { position:absolute; filter:drop-shadow(0 30px 40px rgba(40,0,8,.55)); }
+.pop.card { border-radius:40px; border:8px solid #FFC928; }
+.pop.glow { filter:drop-shadow(0 0 30px rgba(255,201,40,.8)) drop-shadow(0 30px 40px rgba(40,0,8,.6)); }
+.tile { position:absolute; border-radius:22%; display:flex; align-items:center; justify-content:center;
+  font-family:Lilita; color:#fff; text-shadow:0 5px 0 rgba(0,0,0,.25);
+  box-shadow: inset 0 -14px 0 rgba(0,0,0,.18), inset 0 10px 0 rgba(255,255,255,.35), 0 30px 50px rgba(40,0,8,.5); }
+.st { position:absolute; font-family:Lilita; font-size:52px; color:#C8102E; background:#fff; padding:18px 36px;
+  border-radius:60px; white-space:nowrap; box-shadow:0 10px 0 #E9B9C0, 0 26px 50px rgba(40,0,8,.45); }
+.st.dark { background:#2A0710; color:#FFC928; box-shadow:0 10px 0 #000, 0 26px 50px rgba(40,0,8,.5); }
+.st.plus { background:#FFC928; color:#C8102E; font-size:72px; box-shadow:0 10px 0 #B36B00, 0 26px 50px rgba(40,0,8,.45); }
+.combo { position:absolute; font-family:Lilita; font-size:120px; color:#FFC928; transform:rotate(-8deg);
+  -webkit-text-stroke: 10px #7A0019; paint-order: stroke fill;
+  text-shadow: 0 12px 0 #4A000F, 0 30px 60px rgba(0,0,0,.5); }
+.cta { position:absolute; font-family:Lilita; font-size:62px; color:#C8102E; padding:28px 56px; border-radius:80px;
+  background:linear-gradient(180deg, #FFE45C, #FFC928); transform:rotate(-3deg);
+  box-shadow:0 12px 0 #B36B00, 0 30px 60px rgba(40,0,8,.5); }
+.laurel { position:absolute; top:110px; left:0; right:0; text-align:center; font-family:Lilita; font-size:54px; color:#FFC928; letter-spacing:2px; text-shadow:0 6px 0 #5A0012; }
+.pop.gem { filter:drop-shadow(0 20px 30px rgba(40,0,8,.6)); }
+.crownwrap { position:absolute; left:340px; top:90px; width:400px; transform:rotate(-6deg);
+  filter: drop-shadow(0 0 50px rgba(255,210,60,.7)) drop-shadow(0 20px 20px rgba(60,0,10,.5)); }
+.crown { width:100%; display:block; }
+.king { position:absolute; left:110px; top:780px; width:860px; filter: drop-shadow(0 40px 60px rgba(40,0,8,.55)); }
+.spark { position:absolute; filter: drop-shadow(0 0 12px rgba(255,220,100,.9)); }
+.spark svg { width:100%; display:block; }
+</style></head><body>
+<div class="grid"></div>
+<div class="rays" style="left:0px"></div><div class="rays" style="left:1080px"></div><div class="rays" style="left:2160px"></div><div class="rays" style="left:3240px"></div><div class="rays" style="left:4320px"></div><div class="rays" style="left:5400px"></div><div class="rays" style="left:6480px"></div><div class="rays" style="left:7560px"></div>
+<svg class="ribbon" width="8640" height="1920" viewBox="0 0 8640 1920">
+  <path d="M -60 1450 C 400 1350, 700 1800, 1150 1650 S 1800 1250, 2250 1450 S 2950 1850, 3350 1600 S 4000 1250, 4400 1450 S 5050 1850, 5500 1620 S 6100 1300, 6550 1500 S 7200 1850, 7600 1640 S 8300 1350, 8700 1480" fill="none" stroke="#7A0019" stroke-width="250" stroke-linecap="round" opacity=".55" transform="translate(0,40)"/>
+  <path d="M -60 1450 C 400 1350, 700 1800, 1150 1650 S 1800 1250, 2250 1450 S 2950 1850, 3350 1600 S 4000 1250, 4400 1450 S 5050 1850, 5500 1620 S 6100 1300, 6550 1500 S 7200 1850, 7600 1640 S 8300 1350, 8700 1480" fill="none" stroke="#FFC928" stroke-width="210" stroke-linecap="round"/>
+  <path d="M -60 1450 C 400 1350, 700 1800, 1150 1650 S 1800 1250, 2250 1450 S 2950 1850, 3350 1600 S 4000 1250, 4400 1450 S 5050 1850, 5500 1620 S 6100 1300, 6550 1500 S 7200 1850, 7600 1640 S 8300 1350, 8700 1480" fill="none" stroke="#FFE680" stroke-width="40" stroke-linecap="round" opacity=".7" transform="translate(0,-60)"/>
+</svg>
+<div class="panel" style="left:0px">
+<div class="laurel">150 LEVELS • PLAY OFFLINE</div>
+<div class="head" style="top:240px"><h1>SORT SMART,<br><span class="mk">FEEL GENIUS</span></h1><p>The calm gem puzzle that sharpens your mind</p></div>
+<img class="king" src="assets/logo_fg.png" style="left:110px;top:700px;width:860px">
+<img class="pop gem" src="assets/gem_ruby.png" style="width:170px;left:40px;top:1180px;transform:rotate(-14deg)"><img class="pop gem" src="assets/gem_sapphire.png" style="width:150px;left:880px;top:900px;transform:rotate(12deg)">
+<img class="pop gem" src="assets/gem_emerald.png" style="width:140px;left:70px;top:820px;transform:rotate(10deg)"><img class="pop gem" src="assets/gem_topaz.png" style="width:160px;left:860px;top:1350px;transform:rotate(-10deg)">
+<div class="st dark" style="left:300px;top:1620px;transform:rotate(-4deg)">🧠 5-minute brain break</div>
+<div class="spark" style="left:90px;top:220px;width:60px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div><div class="spark" style="left:960px;top:250px;width:70px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div><div class="spark" style="left:980px;top:1250px;width:50px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div><div class="spark" style="left:60px;top:1500px;width:44px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div>
+</div><div class="panel" style="left:1080px">
+<div class="head" style="top:120px"><h1>SORT GEMS<br><span class="mk">BY COLOR</span></h1><p>Tap a gem, it flies home. Chain them for combos!</p></div>
+<div class="phone" style="width:600px;left:90px;top:560px;transform:rotate(-5deg)"><img src="raw/heart_combo.png"></div>
+<div class="st plus" style="left:120px;top:1480px;transform:rotate(-8deg)">GREAT! x5</div>
+<div class="st dark" style="left:30px;top:1740px;transform:rotate(-3deg)">🔊 Voice cheers</div>
+<div class="spark" style="left:900px;top:780px;width:60px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div><div class="spark" style="left:640px;top:1180px;width:40px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div>
+</div><div class="panel" style="left:2160px">
+<div class="head" style="top:120px"><h1>SHAPES THAT<br><span class="mk">DAZZLE</span></h1><p>Hearts, stars, butterflies and pixel art boards</p></div>
+<div class="phone" style="width:600px;left:330px;top:600px;transform:rotate(-4deg)"><img src="raw/butterfly.png"></div>
+<div class="spark" style="left:160px;top:900px;width:60px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div><div class="spark" style="left:200px;top:1500px;width:44px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div>
+</div><div class="panel" style="left:3240px">
+<div class="head" style="top:120px"><h1>THINK AHEAD,<br><span class="mk">BEAT THE PAR</span></h1><p>Every move counts — keep the tray from filling up</p></div>
+<div class="phone" style="width:600px;left:400px;top:560px;transform:rotate(4deg)"><img src="raw/tension.png"></div>
+<div class="st plus" style="left:30px;top:1300px;transform:rotate(-6deg)">🧠 Plan every tap</div>
+<div class="st dark" style="left:60px;top:1560px;transform:rotate(4deg)">🎯 Moves left</div>
+</div><div class="panel" style="left:4320px">
+<div class="head" style="top:120px"><h1>150 LEVELS<br><span class="mk">GET SMARTER</span></h1><p>From relaxing starts to true genius puzzles</p></div>
+<div class="phone" style="width:600px;left:80px;top:560px;transform:rotate(-4deg)"><img src="raw/map.png"></div>
+<div class="st " style="left:640px;top:1000px;transform:rotate(6deg)">🎁 Star chests</div>
+<div class="st dark" style="left:560px;top:1300px;transform:rotate(-4deg)">⭐ 3-star every level</div>
+</div><div class="panel" style="left:5400px">
+<div class="head" style="top:120px"><h1>COLLECT ALL<br><span class="mk">THE SHAPES</span></h1><p>Win special levels to fill your jewel collection</p></div>
+<div class="phone" style="width:600px;left:420px;top:580px;transform:rotate(4deg)"><img src="raw/collection.png"></div>
+<img class="pop gem" src="assets/gem_topaz.png" style="width:170px;left:80px;top:980px;transform:rotate(-10deg)"><img class="pop gem" src="assets/gem_ruby.png" style="width:150px;left:160px;top:1260px;transform:rotate(12deg)">
+</div><div class="panel" style="left:6480px">
+<div class="head" style="top:120px"><h1>SPIN FOR<br><span class="mk">LUCKY BOOSTS</span></h1><p>Hints, magnets, extra slots — every spin wins</p></div>
+<div class="phone" style="width:600px;left:80px;top:580px;transform:rotate(-4deg)"><img src="raw/spin.png"></div>
+<div class="spark" style="left:900px;top:820px;width:60px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div><div class="spark" style="left:960px;top:1300px;width:44px"><svg viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0Z" fill="#FFE27A"/></svg></div>
+</div><div class="panel" style="left:7560px">
+<div class="head" style="top:120px"><h1>PLAY OFFLINE<br><span class="mk">ANYTIME</span></h1><p>No Wi-Fi, no account. Perfect to pass the time</p></div>
+<div class="phone" style="width:600px;left:400px;top:560px;transform:rotate(4deg)"><img src="raw/home.png"></div>
+<div class="st dark" style="left:40px;top:1000px;transform:rotate(-6deg)">✈️ Works offline</div>
+<div class="cta" style="left:80px;top:1700px">💎 Become a sorting genius</div>
+</div>
+<div class="phone" style="width:560px;left:1730px;top:700px;transform:rotate(9deg)"><img src="raw/star.png"></div>
+</body></html>

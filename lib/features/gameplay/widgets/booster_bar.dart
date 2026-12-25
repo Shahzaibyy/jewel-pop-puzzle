@@ -5,19 +5,24 @@ import '../../../core/widgets/ui_kit.dart';
 import '../../../domain/puzzle/booster.dart';
 import '../../daily/daily_reward_panel.dart';
 
-/// Four booster buttons. Shows the owned count, or the coin price when
+/// Four booster buttons. Shows the owned count, the coin price, or
+/// "▶ FREE" (a rewarded video) when the player can't afford it. Otherwise the coin price when
 /// none are left. The fourth slot is Hammer on stone levels, else Magnet.
 class BoosterBar extends StatelessWidget {
   const BoosterBar({
     super.key,
     required this.items,
     required this.counts,
+    this.coins = 1 << 30,
     required this.onUse,
     this.active,
   });
 
   final List<Booster> items;
   final Map<Booster, int> counts;
+
+  /// Coins owned: a booster the player can't afford offers a free video.
+  final int coins;
   final ValueChanged<Booster> onUse;
 
   /// Booster in an armed state (hammer waiting for a stone tap).
@@ -36,6 +41,7 @@ class BoosterBar extends StatelessWidget {
                 child: _BoosterButton(
                   booster: b,
                   count: counts[b] ?? 0,
+                  adOffer: (counts[b] ?? 0) == 0 && coins < b.coinPrice,
                   active: active == b,
                   onTap: () => onUse(b),
                 ),
@@ -51,12 +57,16 @@ class _BoosterButton extends StatelessWidget {
   const _BoosterButton({
     required this.booster,
     required this.count,
+    this.adOffer = false,
     required this.active,
     required this.onTap,
   });
 
   final Booster booster;
   final int count;
+
+  /// Shows "▶ FREE": tapping plays a rewarded video for one use.
+  final bool adOffer;
   final bool active;
   final VoidCallback onTap;
 
@@ -116,6 +126,19 @@ class _BoosterButton extends StatelessWidget {
                     child: Text(
                       '$count',
                       style: const TextStyle(color: Color(0xFF3A2A00), fontWeight: FontWeight.w900, fontSize: 12),
+                    ),
+                  )
+                : adOffer
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.success,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: AppColors.surface, width: 2),
+                    ),
+                    child: const Text(
+                      '▶ FREE',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11),
                     ),
                   )
                 : Container(

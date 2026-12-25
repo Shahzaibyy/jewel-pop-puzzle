@@ -1,4 +1,4 @@
-# Jewel Pop Puzzle
+# Jewelwise: Gem Sort Puzzle
 
 Offline-first 2D gem puzzle for Android, built with **Flutter + Flame**.
 This repo is a production-style boilerplate: clean layering, a pure-Dart
@@ -16,7 +16,7 @@ flutter test
 
 ## Gameplay
 
-Jewel Pop-In: Gem Sort Puzzle. Every color has a home region on the board.
+Jewelwise: Gem Sort Puzzle. Every color has a home region on the board.
 Tap a gem sitting in the wrong region: it flies to a free hole in its home
 region, or waits in the bracket (tray) until one opens. Sort the whole board
 to win; a full bracket with no legal move loses ("Bracket Full!").

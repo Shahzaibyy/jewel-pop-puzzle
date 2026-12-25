@@ -75,6 +75,12 @@ class _SettingsPanel extends StatelessWidget {
                   onChanged: (v) => update(s.copyWith(sound: v)),
                 ),
                 _Toggle(
+                  icon: Icons.record_voice_over_rounded,
+                  label: 'Voice Callouts',
+                  value: s.voice,
+                  onChanged: (v) => update(s.copyWith(voice: v)),
+                ),
+                _Toggle(
                   icon: Icons.vibration_rounded,
                   label: 'Vibration',
                   value: s.haptics,
@@ -104,6 +110,22 @@ class _SettingsPanel extends StatelessWidget {
                     ),
                   ],
                 ),
+                FutureBuilder<bool>(
+                  future: services.ads.privacyOptionsRequired(),
+                  builder: (context, snap) => snap.data != true
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Row(
+                            children: [
+                              _SmallButton(
+                                label: 'Ad privacy choices',
+                                onTap: services.ads.showPrivacyOptions,
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -122,9 +144,10 @@ class _SettingsPanel extends StatelessWidget {
                       onTap: () => _info(
                         context,
                         'Privacy Policy',
-                        'Jewel Pop-In keeps your progress on this device only. '
-                            'We do not collect personal data. Ads, if shown, are served by '
-                            'Google AdMob under its own policy.',
+                        'Jewelwise keeps your progress on this device only. Ads are '
+                            'served by Google AdMob, which may use your device\'s '
+                            'advertising ID. We never sell personal data.\n\nFull policy: '
+                            'shahzaibyy.github.io/jewelwise/privacy-policy',
                       ),
                     ),
                   ],

@@ -61,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               const Spacer(flex: 3),
               Image.asset('assets/images/ui/emblem.png', width: 220),
               const SizedBox(height: 28),
-              const GoldTitle('JEWEL POP-IN', size: 34),
+              const GoldTitle('JEWELWISE', size: 34),
               const SizedBox(height: 8),
               const Text(
                 'GEM SORT PUZZLE',

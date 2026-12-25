@@ -4,257 +4,164 @@ import '../../app/app_scope.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../domain/puzzle/booster.dart';
-import '../../services/store/store_service.dart';
+import '../../services/ads/banner_slot.dart';
+import '../daily/daily_reward_panel.dart' show boosterIcon;
 
-/// Shop from the design: starter pack, remove ads, booster bundle and
-/// three coin packs. Purchases go through [StoreService].
+/// Shop: no real money. Free rewards for watching a short video (opt-in,
+/// the reward is named on the button, capped per day), and boosters bought
+/// with coins earned by playing.
 class ShopScreen extends StatelessWidget {
   const ShopScreen({super.key});
 
-  static Future<void> buy(BuildContext context, Product product) async {
+  /// Video rewards, in order: what the player gets for one video.
+  static const _videoRewards = <_VideoReward>[
+    _VideoReward('+75 Coins', 'Spend them on boosters', Icons.monetization_on_rounded, coins: 75),
+    _VideoReward('+1 Gem', 'One spin of the Lucky wheel', Icons.diamond_rounded, gems: 1),
+    _VideoReward('Hint + Undo', 'Two boosters for a tricky level', Icons.lightbulb_rounded,
+        boosters: {Booster.hint: 1, Booster.undo: 1}),
+    _VideoReward('+4 Slots', 'Room to breathe when the tray fills', Icons.add_box_outlined,
+        boosters: {Booster.extraSlots: 1}),
+  ];
+
+  static Future<void> _watch(BuildContext context, _VideoReward reward) async {
     final services = AppScope.of(context);
-    if (!services.store.available) {
-      showToast(context, 'The store is not available yet');
+    final progress = services.progress;
+    if (progress.adRewardsLeft(DateTime.now()) <= 0) {
+      showToast(context, 'That\'s all the free videos for today. Come back tomorrow!');
       return;
     }
-    if (!await services.store.buy(product)) return;
-    final progress = services.progress;
-    switch (product) {
-      case Product.starterPack:
-        await progress.addCoins(1000);
-        await progress.grantBoosters({for (final b in Booster.values) b: 2});
-        await progress.setNoAds();
-      case Product.removeAds:
-        await progress.setNoAds();
-      case Product.boosterBundle:
-        await progress.grantBoosters({
-          Booster.hint: 3,
-          Booster.undo: 1,
-          Booster.extraSlots: 1,
-          Booster.magnet: 1,
-        });
-      case Product.pouchOfCoins:
-        await progress.addCoins(500);
-      case Product.chestOfCoins:
-        await progress.addCoins(2800);
-      case Product.vaultOfCoins:
-        await progress.addCoins(6500);
+    if (!await services.rewarded()) {
+      if (context.mounted) showToast(context, 'No video available right now. Try again soon.');
+      return;
     }
-    services.analytics.logEvent('purchase', {'product': product.id});
-    if (context.mounted) showToast(context, 'Purchase complete!');
+    await progress.noteAdReward(DateTime.now());
+    if (reward.coins > 0) await progress.addCoins(reward.coins);
+    if (reward.gems > 0) await progress.addGems(reward.gems);
+    if (reward.boosters.isNotEmpty) await progress.grantBoosters(reward.boosters);
+    services.analytics.logEvent('rewarded_shop', {'reward': reward.title});
+    if (context.mounted) showToast(context, '${reward.title} added!');
+  }
+
+  static Future<void> _buy(BuildContext context, Booster booster) async {
+    final progress = AppScope.of(context).progress;
+    if (!await progress.spendCoins(booster.coinPrice)) {
+      if (context.mounted) showToast(context, 'Not enough coins. Watch a video for +75 coins!');
+      return;
+    }
+    await progress.grantBooster(booster);
+    if (context.mounted) showToast(context, '${booster.label} added!');
   }
 
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final store = services.store;
     return ListenableBuilder(
       listenable: services.progress,
       builder: (context, _) {
         final p = services.progress.progress;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+        final left = services.progress.adRewardsLeft(DateTime.now());
+        return Column(
           children: [
-            Row(
-              children: [
-                const GoldTitle('SHOP', size: 34, align: TextAlign.left),
-                const Spacer(),
-                CoinPill(coins: p.coins),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                GoldPanel(
-                  highlight: true,
-                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('STARTER PACK', style: _cardTitle),
-                            const SizedBox(height: 10),
-                            const Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                _Chip(icon: CoinIcon(size: 18), label: '1,000'),
-                                _Chip(
-                                  icon: Icon(Icons.auto_awesome, color: AppColors.gold, size: 18),
-                                  label: '2× Boosters',
-                                ),
-                                _Chip(
-                                  icon: Icon(Icons.verified_user_rounded, color: AppColors.lilac, size: 18),
-                                  label: 'No Ads',
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      _PriceButton(
-                        price: store.price(Product.starterPack),
-                        onTap: () => buy(context, Product.starterPack),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: const BoxDecoration(
-                      color: AppColors.goldDeep,
-                      borderRadius: BorderRadius.only(
-                        topRight: Radius.circular(26),
-                        bottomLeft: Radius.circular(12),
-                      ),
-                    ),
-                    child: const Text(
-                      'BEST VALUE',
-                      style: TextStyle(color: Color(0xFF3A2A00), fontWeight: FontWeight.w900, fontSize: 13),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            GoldPanel(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF141226),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.shield_rounded, color: AppColors.lilac, size: 30),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.noAds ? 'ADS REMOVED' : 'REMOVE ADS',
-                          style: _cardTitle.copyWith(color: Colors.white),
-                        ),
-                        const Text('No Interstitial Ads', style: TextStyle(color: AppColors.textMuted)),
-                      ],
-                    ),
-                  ),
-                  _PriceButton(
-                    price: p.noAds ? 'Owned' : store.price(Product.removeAds),
-                    lilac: true,
-                    onTap: p.noAds ? null : () => buy(context, Product.removeAds),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            GoldPanel(
-              padding: const EdgeInsets.all(16),
-              child: Column(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                 children: [
                   Row(
                     children: [
-                      const Expanded(child: Text('BOOSTER BUNDLE', style: _cardTitle)),
-                      _PriceButton(
-                        price: store.price(Product.boosterBundle),
-                        small: true,
-                        onTap: () => buy(context, Product.boosterBundle),
-                      ),
+                      const GoldTitle('SHOP', size: 34, align: TextAlign.left),
+                      const Spacer(),
+                      CoinPill(coins: p.coins),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  const Row(
-                    children: [
-                      _BundleItem(icon: Icons.lightbulb_rounded, label: '3× Hint'),
-                      _BundleItem(icon: Icons.undo_rounded, label: 'Undo'),
-                      _BundleItem(icon: Icons.add_box_outlined, label: '+4 Slots'),
-                      _BundleItem(icon: Icons.bolt_rounded, label: 'Magnet'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                for (final (product, name, coins, icon) in const [
-                  (Product.pouchOfCoins, 'Pouch of\nGems', '500', Icons.monetization_on_rounded),
-                  (Product.chestOfCoins, 'Chest of\nGems', '2,800', Icons.savings_rounded),
-                  (Product.vaultOfCoins, 'Vault of\nGems', '6,500', Icons.diamond_rounded),
-                ]) ...[
-                  Expanded(
-                    child: GoldPanel(
-                      padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
-                      radius: 20,
-                      child: Column(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: const Color(0xFF141226),
-                            child: Icon(icon, color: AppColors.gold, size: 28),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            name,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
+                  const SizedBox(height: 18),
+                  GoldPanel(
+                    highlight: true,
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(child: Text('FREE REWARDS', style: _cardTitle)),
+                            Text(
+                              '$left of ${services.progress.adRewardsPerDayLabel} left today',
+                              style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Watch a short video to claim',
+                          style: TextStyle(color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final r in _videoRewards)
+                          _Row(
+                            icon: r.icon,
+                            title: r.title,
+                            subtitle: r.subtitle,
+                            button: _ActionButton(
+                              label: '▶ FREE',
+                              green: true,
+                              onTap: left > 0 ? () => _watch(context, r) : null,
                             ),
                           ),
-                          Text(
-                            '$coins Coins',
-                            style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 10),
-                          _PriceButton(
-                            price: store.price(product),
-                            outline: true,
-                            onTap: () => buy(context, product),
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
-                  if (product != Product.vaultOfCoins) const SizedBox(width: 10),
+                  const SizedBox(height: 14),
+                  GoldPanel(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('BOOSTERS', style: _cardTitle),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Buy with coins you earn by playing',
+                          style: TextStyle(color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final b in Booster.values)
+                          _Row(
+                            icon: boosterIcon(b),
+                            title: b.label,
+                            subtitle: 'You have ${p.boosterCount(b)}',
+                            button: _ActionButton(
+                              label: '${b.coinPrice}',
+                              coin: true,
+                              onTap: () => _buy(context, b),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
-              ],
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: TextButton(
-                onPressed: () async {
-                  final restored = await store.restore();
-                  if (context.mounted) {
-                    showToast(
-                      context,
-                      restored.isEmpty ? 'Nothing to restore' : 'Restored ${restored.length} purchases',
-                    );
-                  }
-                },
-                child: const Text(
-                  'Restore Purchases',
-                  style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700),
-                ),
               ),
             ),
+            const BannerSlot(),
           ],
         );
       },
     );
   }
+}
+
+class _VideoReward {
+  const _VideoReward(
+    this.title,
+    this.subtitle,
+    this.icon, {
+    this.coins = 0,
+    this.gems = 0,
+    this.boosters = const {},
+  });
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final int coins;
+  final int gems;
+  final Map<Booster, int> boosters;
 }
 
 const _cardTitle = TextStyle(
@@ -264,86 +171,79 @@ const _cardTitle = TextStyle(
   letterSpacing: 0.4,
 );
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.label});
-  final Widget icon;
-  final String label;
+class _Row extends StatelessWidget {
+  const _Row({required this.icon, required this.title, required this.subtitle, required this.button});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget button;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: const Color(0xFF141226),
-      borderRadius: BorderRadius.circular(10),
-    ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        icon,
-        const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0xFF141226),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: AppColors.gold, size: 26),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        button,
       ],
     ),
   );
 }
 
-class _BundleItem extends StatelessWidget {
-  const _BundleItem({required this.icon, required this.label});
-  final IconData icon;
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.label, required this.onTap, this.green = false, this.coin = false});
+
   final String label;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141226),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: AppColors.gold),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-        ],
-      ),
-    ),
-  );
-}
-
-class _PriceButton extends StatelessWidget {
-  const _PriceButton({
-    required this.price,
-    required this.onTap,
-    this.lilac = false,
-    this.small = false,
-    this.outline = false,
-  });
-
-  final String price;
   final VoidCallback? onTap;
-  final bool lilac;
-  final bool small;
-  final bool outline;
+  final bool green;
+  final bool coin;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: small ? 14 : 18, vertical: small ? 8 : 14),
-        decoration: BoxDecoration(
-          color: outline ? const Color(0xFF141226) : (lilac ? AppColors.lilac : AppColors.goldDeep),
-          borderRadius: BorderRadius.circular(12),
-          border: outline ? Border.all(color: AppColors.outline, width: 1.4) : null,
-        ),
-        child: Text(
-          price,
-          style: TextStyle(
-            color: outline ? AppColors.gold : (lilac ? AppColors.surface : const Color(0xFF3A2A00)),
-            fontWeight: FontWeight.w900,
-            fontSize: small ? 17 : 19,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: Container(
+          width: 96,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: green ? AppColors.success : AppColors.goldDeep,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (coin) ...[const CoinIcon(size: 16), const SizedBox(width: 4)],
+              Text(
+                label,
+                style: TextStyle(
+                  color: green ? Colors.white : const Color(0xFF3A2A00),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,0 +1,25 @@
+voice,file,moment,line
+KING,vo_nice_01.ogg,Combo 3 (on screen: Nice!),Nice!
+KING,vo_great_01.ogg,Combo 5 (on screen: Great!),Great!
+KING,vo_sweet_01.ogg,Combo 7 (on screen: Sweet!),Sweet!
+KING,vo_brilliant_01.ogg,Combo 9 (on screen: Brilliant!),Brilliant!
+KING,vo_dazzling_01.ogg,Combo 11 (on screen: Dazzling!),Dazzling!
+KING,vo_spectacular_01.ogg,Combo 13+ (on screen: Spectacular!),Spectacular!
+KING,vo_sorted_01.ogg,Color sorted (on screen: SORTED!),Sorted!
+KING,vo_perfect_01.ogg,Color sorted (on screen: PERFECT!),Perfect!
+KING,vo_smartmove_01.ogg,Color sorted (on screen: SMART MOVE!),Smart move!
+KING,vo_genius_01.ogg,Color sorted (on screen: GENIUS!),Genius!
+KING,vo_smash_01.ogg,Stone smashed (on screen: SMASH!),Smash!
+KING,vo_careful_01.ogg,Moves or tray running out (on screen: CAREFUL!),Careful!
+KING,vo_lastmove_01.ogg,One move left (on screen: LAST MOVE!),Last move!
+KING,vo_onecolor_01.ogg,One color left to sort (on screen: ONE COLOR LEFT!),One color left!
+SHOW,vo_start_01.ogg,Level starts,Let's sort it!
+SHOW,vo_start_02.ogg,Level starts,Sharpen your mind!
+SHOW,vo_start_03.ogg,Level starts,Time to shine, genius!
+SHOW,vo_win3_01.ogg,Win with 3 stars,Flawless! Pure genius!
+SHOW,vo_win3_02.ogg,Win with 3 stars,Three stars! What a mind!
+SHOW,vo_win2_01.ogg,Win with 2 stars,Well played!
+SHOW,vo_win2_02.ogg,Win with 2 stars,Sharp thinking!
+SHOW,vo_win1_01.ogg,Win with 1 star,Level complete!
+KING,vo_lose_01.ogg,Level lost,So close! Try again.
+KING,vo_lose_02.ogg,Level lost,Don't give up. You've got this!

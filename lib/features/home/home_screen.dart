@@ -85,7 +85,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            const GoldTitle('JEWEL POP-IN', size: 38),
+            const GoldTitle('JEWELWISE', size: 38),
             const SizedBox(height: 6),
             const Text(
               'Gem Sort Puzzle',

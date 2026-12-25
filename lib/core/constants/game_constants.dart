@@ -1,6 +1,6 @@
 /// Global tunables. Gameplay balance values live in level JSON, not here.
 abstract final class GameConstants {
-  static const appName = 'Jewel Pop-In';
+  static const appName = 'Jewelwise';
   static const tagline = 'Gem Sort Puzzle';
 
   /// Show an interstitial at most every N completed levels.

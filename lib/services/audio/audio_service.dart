@@ -15,6 +15,9 @@ enum Sfx {
   refuse('refuse'),
   button('button'),
   heartbeat('heartbeat'),
+  danger('danger'),
+  comboRise('combo_rise'),
+  start('start'),
   win('win'),
   lose('lose');
 

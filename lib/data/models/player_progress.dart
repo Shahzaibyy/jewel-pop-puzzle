@@ -15,6 +15,8 @@ class PlayerProgress {
     this.lastDailyDay,
     this.noAds = false,
     this.tutorialDone = false,
+    this.adRewardDay,
+    this.adRewardsUsed = 0,
   });
 
   static const schemaVersion = 2;
@@ -50,6 +52,12 @@ class PlayerProgress {
   final bool noAds;
   final bool tutorialDone;
 
+  /// Day number (DailyCalendar.dayNumber) of [adRewardsUsed].
+  final int? adRewardDay;
+
+  /// Shop video rewards claimed on [adRewardDay] (capped per day).
+  final int adRewardsUsed;
+
   int starsFor(int levelId) => stars[levelId] ?? 0;
   int boosterCount(Booster b) => boosters[b] ?? 0;
   int get totalStars => stars.values.fold(0, (a, b) => a + b);
@@ -67,6 +75,8 @@ class PlayerProgress {
     int? lastDailyDay,
     bool? noAds,
     bool? tutorialDone,
+    int? adRewardDay,
+    int? adRewardsUsed,
   }) => PlayerProgress(
     coins: coins ?? this.coins,
     gems: gems ?? this.gems,
@@ -80,6 +90,8 @@ class PlayerProgress {
     lastDailyDay: lastDailyDay ?? this.lastDailyDay,
     noAds: noAds ?? this.noAds,
     tutorialDone: tutorialDone ?? this.tutorialDone,
+    adRewardDay: adRewardDay ?? this.adRewardDay,
+    adRewardsUsed: adRewardsUsed ?? this.adRewardsUsed,
   );
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +108,8 @@ class PlayerProgress {
     'lastDailyDay': lastDailyDay,
     'noAds': noAds,
     'tutorialDone': tutorialDone,
+    'adRewardDay': adRewardDay,
+    'adRewardsUsed': adRewardsUsed,
   };
 
   /// Reads schema 1 (migrates) and 2. Throws [FormatException] on anything
@@ -126,6 +140,8 @@ class PlayerProgress {
       lastDailyDay: json['lastDailyDay'] as int?,
       noAds: json['noAds'] as bool? ?? false,
       tutorialDone: json['tutorialDone'] as bool? ?? version < 2,
+      adRewardDay: json['adRewardDay'] as int?,
+      adRewardsUsed: json['adRewardsUsed'] as int? ?? 0,
     );
   }
 }

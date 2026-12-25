@@ -1,11 +1,16 @@
 import '../../core/constants/game_constants.dart';
 
 /// Ads abstraction. The AdMob implementation (google_mobile_ads + UMP
-/// consent) plugs in here; gameplay never imports the ads SDK directly.
+/// consent) lives in admob_ad_service.dart; gameplay never imports the ads
+/// SDK directly.
 ///
-/// Rules every implementation must keep:
+/// Rules every implementation must keep (Google Play / AdMob policy and
+/// industry practice for puzzle games):
 /// - never block gameplay; every call completes even offline;
-/// - rewarded ads are optional: callers always offer a coin alternative.
+/// - rewarded ads are always the player's choice, with the reward named
+///   on the button before the ad plays;
+/// - interstitials only at a natural break (between levels), capped;
+/// - no ads during play; banners only on menu screens.
 abstract interface class AdService {
   Future<void> init();
 
@@ -17,6 +22,16 @@ abstract interface class AdService {
   Future<bool> showRewarded();
 
   bool get rewardedReady;
+
+  /// Whether banner ads may be requested (SDK started, consent allows).
+  bool get bannersAllowed;
+
+  /// True where the law requires an in-app way to change ad consent
+  /// (EEA, UK, Switzerland): Settings then shows "Ad privacy choices".
+  Future<bool> privacyOptionsRequired();
+
+  /// Opens Google's consent form so the player can change their choice.
+  Future<void> showPrivacyOptions();
 }
 
 /// Default when ads are disabled, offline, or in tests.
@@ -32,6 +47,15 @@ class NoAdsService implements AdService {
 
   @override
   bool get rewardedReady => false;
+
+  @override
+  bool get bannersAllowed => false;
+
+  @override
+  Future<bool> privacyOptionsRequired() async => false;
+
+  @override
+  Future<void> showPrivacyOptions() async {}
 }
 
 /// Pure frequency-capping policy, kept separate so it is unit-testable.

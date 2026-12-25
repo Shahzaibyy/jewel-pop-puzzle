@@ -1,4 +1,4 @@
-package com.zenithpulse.jewel_pop
+package io.github.shahzaibyy.jewelwise
 
 import io.flutter.embedding.android.FlutterActivity
 

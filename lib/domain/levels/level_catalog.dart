@@ -9,9 +9,9 @@ import 'level_solver.dart';
 /// proves each one is winnable without boosters before it is returned.
 ///
 /// Difficulty curve (the levers, in order of strength):
-/// - move limit: par plus a slack that shrinks from ~45% to ~12% (HARD
+/// - move limit: par plus a slack that shrinks from ~35% to ~8% (HARD
 ///   levels get 70% of that), so every careless tray trip hurts;
-/// - bracket size 8 → 5 (4 on late HARD levels);
+/// - bracket size 6 → 3 (one less on HARD levels, never below 3);
 /// - share of misplaced gems (30% → 65%);
 /// - stones from level 6, two stones on later levels, more hits;
 /// - single-hue palettes on HARD levels (shades instead of hues);
@@ -183,8 +183,8 @@ abstract final class LevelCatalog {
     }
 
     final t = ((id - 1) / (levelCount - 1)).clamp(0.0, 1.0);
-    final baseTray = id <= 3 ? 8 : (id < 20 ? 7 : (id < 60 ? 6 : 5));
-    final tray = (tier == LevelTier.hard ? (baseTray - 1).clamp(4, 8) : baseTray) + extraTray;
+    final baseTray = id <= 3 ? 6 : (id < 15 ? 5 : (id < 90 ? 4 : 3));
+    final tray = (tier == LevelTier.hard ? (baseTray - 1).clamp(3, 6) : baseTray) + extraTray;
     final level = LevelDef(
       id: id,
       shape: spec.shape,
@@ -202,7 +202,7 @@ abstract final class LevelCatalog {
     final result = LevelSolver(PuzzleRules(level)).solve();
     if (result == null) return null;
     final par = result.moves;
-    var slackShare = 0.45 - 0.33 * t;
+    var slackShare = 0.35 - 0.27 * t;
     if (tier == LevelTier.hard) slackShare *= 0.7;
     final slack = id <= 3 ? par : (par * slackShare).ceil().clamp(2, 999);
     return LevelDef(

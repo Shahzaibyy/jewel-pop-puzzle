@@ -16,6 +16,7 @@ import '../../domain/puzzle/booster.dart';
 import '../../domain/puzzle/puzzle_event.dart';
 import '../../domain/puzzle/puzzle_session.dart';
 import '../../domain/puzzle/puzzle_state.dart';
+import '../../game/callouts.dart';
 import '../../game/game_controller.dart';
 import '../../game/jewel_pop_game.dart';
 import '../../services/audio/audio_service.dart';
@@ -38,6 +39,7 @@ class GameplayScreen extends StatefulWidget {
 }
 
 class _GameplayScreenState extends State<GameplayScreen> {
+  final CalloutCoach _coach = CalloutCoach();
   late final AppServices _services = AppScope.of(context);
   late final Future<LevelDef> _level = _services.levels.load(widget.levelId);
 
@@ -85,13 +87,43 @@ class _GameplayScreenState extends State<GameplayScreen> {
       onLockedTap: () => _hint('This region is locked. Place gems home to crack the stone.'),
     );
     _services.analytics.logEvent('level_start', {'level': level.id});
+    _coach.reset();
     _tutorial = level.id == 1 && !_services.progress.progress.tutorialDone;
+    // A bright chime and, every other level, a short hype line.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _services.audio.play(Sfx.start, volume: 0.8);
+      if (level.id.isOdd) _services.voice.say('vo_start');
+    });
     if (_tutorial) {
       WidgetsBinding.instance.addPostFrameCallback((_) => controller.showHint());
     }
   }
 
   void _onEvents(List<PuzzleEvent> events) {
+    final c = _controller;
+    if (c != null && c.status == PuzzleStatus.playing) {
+      final callout = _coach.afterMove(
+        combo: c.combo,
+        sortedNow: events.any((e) => e is RegionSorted),
+        unsorted: c.unsortedRegions,
+        stoneBroken: events.any((e) => e is StoneBroken),
+      );
+      if (callout != null) {
+        // Combo words are already drawn by the board's combo callout.
+        if (!praiseWords.contains(callout.text)) _game?.banner(callout.text);
+        _services.voice.say(callout.cue);
+      }
+      if (c.combo >= 9 && (c.combo - 3).isEven) {
+        _services.audio.play(Sfx.comboRise, volume: 0.8);
+      }
+      final tension = _coach.tension(inDanger: c.inDanger, movesLeft: c.state.movesLeft);
+      if (tension != null) {
+        _game?.banner(tension.text, size: 44);
+        _services.audio.play(Sfx.danger);
+        _services.voice.say(tension.cue);
+      }
+    }
     for (final e in events) {
       switch (e) {
         case GemToTray():
@@ -183,6 +215,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
         },
       );
       _services.audio.play(Sfx.win);
+      _services.voice.say('vo_win${stars.clamp(1, 3)}');
       _services.haptics.trigger(HapticKind.heavy);
       if (mounted) {
         setState(() {
@@ -192,6 +225,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
       }
     } else {
       _services.audio.play(Sfx.lose);
+      _services.voice.say('vo_lose');
       _services.haptics.trigger(HapticKind.heavy);
       _services.analytics.logEvent('level_fail', {'level': level.id});
       await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -211,13 +245,18 @@ class _GameplayScreenState extends State<GameplayScreen> {
     };
   }
 
-  /// Pays for a booster from inventory, else coins. Returns false (and
-  /// explains) when the player can't afford it.
+  /// Pays for a booster from inventory, else coins, else a rewarded video
+  /// the player chose by tapping the "▶ FREE" button. Returns false (and
+  /// explains) when none of those worked.
   Future<bool> _pay(Booster booster) async {
     final progress = _services.progress;
     if (await progress.spendBooster(booster)) return true;
     if (await progress.spendCoins(booster.coinPrice)) return true;
-    _hint('Not enough coins for ${booster.label}. Visit the Shop or spin the Lucky wheel!');
+    if (await _services.rewarded()) {
+      _services.analytics.logEvent('rewarded_booster', {'booster': booster.name});
+      return true;
+    }
+    _hint('No video right now. Earn coins by playing or spin the Lucky wheel!');
     return false;
   }
 
@@ -241,11 +280,15 @@ class _GameplayScreenState extends State<GameplayScreen> {
       // Charged when a stone is actually smashed.
       final p = _services.progress.progress;
       if (p.boosterCount(Booster.hammer) == 0) {
-        if (p.coins < Booster.hammer.coinPrice) {
-          _hint('Not enough coins for Hammer.');
+        if (p.coins >= Booster.hammer.coinPrice) {
+          _hammerPaidWithCoins = true;
+        } else if (await _services.rewarded()) {
+          // The video pays for one Hammer, used when a stone is smashed.
+          await _services.progress.grantBooster(Booster.hammer);
+        } else {
+          _hint('No video right now. Earn coins by playing or spin the Lucky wheel!');
           return;
         }
-        _hammerPaidWithCoins = true;
       }
       controller.setHammerMode(true);
       return;
@@ -286,6 +329,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   void _restart() {
+    _coach.reset();
     _controller?.restart();
     setState(() {
       _resultHandled = false;
@@ -395,6 +439,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                 BoosterBar(
                   items: [Booster.hint, Booster.undo, Booster.extraSlots, fourth],
                   counts: progress.boosters,
+                  coins: progress.coins,
                   active: controller.hammerMode ? Booster.hammer : null,
                   onUse: _useBooster,
                 ),

@@ -48,6 +48,15 @@ class GameController extends ChangeNotifier {
   bool get isOver => status != PuzzleStatus.playing;
   LossReason get lossReason => rules.lossReason(state);
 
+  /// Colors not yet fully sorted.
+  int get unsortedRegions {
+    var n = 0;
+    for (var r = 0; r < level.geometry.regions.length; r++) {
+      if (!rules.isRegionSorted(state, r)) n++;
+    }
+    return n;
+  }
+
   /// Few moves left or a nearly full bracket: the "intense" state.
   bool get inDanger {
     if (isOver) return false;

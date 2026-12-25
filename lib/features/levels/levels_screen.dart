@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/ads/banner_slot.dart';
 import '../../app/app_router.dart';
 import '../../app/app_scope.dart';
 import '../../core/theme/app_colors.dart';
@@ -135,6 +136,7 @@ class _LevelsScreenState extends State<LevelsScreen> {
                 },
               ),
             ),
+            const BannerSlot(),
           ],
         );
       },

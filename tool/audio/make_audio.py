@@ -147,6 +147,30 @@ def main():
         mix(s, tone(note(n), 0.7, ((1, 1), (2, 0.3)), attack=0.01, tau=0.3), at=k * 0.28, gain=0.7)
     write('lose', s)
 
+    # Danger sting: two rising alarm pulses over a low swell, played once
+    # as moves or the tray run low (the heartbeat keeps the tension after).
+    s = silence(1.1)
+    mix(s, tone(55, 1.0, ((1, 1), (2, 0.4)), attack=0.25, tau=0.9, glide=0.3), gain=0.5)
+    for k, n in enumerate(['A4', 'D5']):
+        mix(s, tone(note(n), 0.32, ((1, 1), (3, 0.35), (5, 0.15)), attack=0.01, tau=0.14, glide=0.08),
+            at=0.12 + k * 0.3, gain=0.55)
+    write('danger', s)
+
+    # Combo rise: a fast shimmer that climbs an octave, under the big
+    # combo words (Brilliant!, Dazzling!...).
+    s = silence(0.9)
+    for k in range(12):
+        f = note('C6') * (2 ** (k / 12))
+        mix(s, tone(f, 0.25, GLASS, tau=0.07), at=k * 0.035, gain=0.32)
+    mix(s, noise(0.6, 0.18, 0.85), at=0.0, gain=0.12)
+    write('combo_rise', s)
+
+    # Level start: bright two-note chime.
+    s = silence(0.8)
+    for k, n in enumerate(['G5', 'D6']):
+        mix(s, tone(note(n), 0.6, BELL, tau=0.22), at=k * 0.09, gain=0.6)
+    write('start', s)
+
     # Music: 8 bars at 96 bpm, C - Am - F - G twice. Soft pad + plucked
     # pentatonic arpeggio + light kick. Exactly bar-aligned so it loops.
     bpm, bars = 96, 8
