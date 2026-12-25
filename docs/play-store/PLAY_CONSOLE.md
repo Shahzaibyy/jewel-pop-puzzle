@@ -14,28 +14,43 @@
 
 ## Store listing
 **Short description (80 max)**
-> Sort gems by color in 150 brain puzzles. Relax, think smart & feel like a genius!
+> Gem color sort puzzle! Relax, train your brain & sort every jewel to its home.
 
 **Full description**
-> Sort smart, feel genius! 💎
+> Sort smart, feel genius! 💎 Jewelwise is a relaxing gem sort puzzle and brain game where every jewel has a home color. Tap a gem, watch it fly home, chain moves into combos and clear the board in a sparkling crush finale.
 >
-> Jewelwise is a calm, satisfying gem sort puzzle that sharpens your mind. Tap a gem and watch it fly home to its color. Chain moves for combos, clear every color and crush the board in a sparkling finale.
+> 💎 HOW TO PLAY THIS SORT PUZZLE
+> • Every color has its own area on the board.
+> • Tap a gem sitting in the wrong color: it flies straight to its home, or into the tray if there is no room yet.
+> • Keep the tray from filling up and finish within the move limit.
+> • Beat the par to earn 3 stars.
 >
-> 🧠 EASY TO LEARN, HARD TO MASTER
-> Every color has a home on the board. Tap a gem in the wrong color and it flies to its home — or to the tray if there's no room yet. Keep the tray from filling up and beat the par to earn 3 stars.
+> It is easy to learn and hard to master: a color sort game that starts calm and grows into a real brain teaser.
 >
-> 💎 FEATURES
-> • 150 hand-tuned levels, from relaxing starts to true genius puzzles
-> • Beautiful boards: hearts, stars, diamonds, butterflies and pixel-art shapes
-> • Combos and voice callouts cheer your smartest moves
-> • Stones, tight trays and move limits for a real brain workout
-> • Helpful boosters: Hint, Undo, +4 Slots, Magnet and Hammer
-> • Collect shapes and gemstones, open star chests, spin the Lucky wheel
-> • Daily rewards and free bonuses
-> • Colorblind symbols mode
-> • Play offline, anytime — no Wi-Fi needed, no account
+> 🧠 TRAIN YOUR BRAIN
+> Every level is a small logic puzzle. Plan ahead, think a few taps forward and find the smartest order. Stones lock colors until enough gems are sorted home, small trays punish careless taps, and move limits reward clever play. Perfect daily brain training for puzzle lovers of every age.
 >
-> Perfect for a 5-minute brain break or a long relaxing session. Download Jewelwise and become a sorting genius!
+> ✨ SATISFYING AND RELAXING
+> • Smooth gem physics, glowing combos and a candy-style crush when you win
+> • Voice callouts cheer your smartest moves: Nice! Great! Brilliant! Genius!
+> • Calm music and satisfying sounds (switch voice, sound or music off any time)
+> • No timers: take a 5-minute break or a long, cozy puzzle session
+>
+> 🌟 FEATURES
+> • 150 gem sorting levels, from relaxing warm-ups to genius puzzles
+> • Beautiful boards: hearts, stars, diamonds, butterflies, crowns and pixel-art shapes
+> • Special levels that add shapes to your jewel collection
+> • Boosters when you're stuck: Hint, Undo, +4 Slots, Magnet and Hammer
+> • Star chests on the level map, daily rewards and a Lucky wheel
+> • Colorblind mode with a symbol on every gem
+> • Play offline: no Wi-Fi needed, no account, no sign-up
+>
+> 👑 WHO IS IT FOR?
+> If you enjoy color sort games, ball sort, water sort, jewel puzzles, match puzzles or logic games, Jewelwise brings them together in one calm, colorful gem puzzle. It is a brain game you can play anytime: on the bus, on a coffee break or before bed.
+>
+> Sort every gem, collect every shape and become a sorting genius. Download Jewelwise: Gem Sort Puzzle and start your first level now!
+>
+> Jewelwise is supported by ads. Privacy policy: https://shahzaibyy.github.io/jewelwise/privacy-policy/
 
 **Graphics** (branding/store_screens/final)
 - App icon: `play_icon_512.png`
